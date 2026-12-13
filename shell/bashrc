@@ -1,0 +1,139 @@
+#
+# ~/.bashrc — plantilla de install-caelestia-confpropia
+# Se instala como ~/.bashrc desde configure_shell().
+#
+
+# If not running interactively, don't do anything
+[[ $- != *i* ]] && return
+
+# ── Completados (equivalen a los de fish) ──
+[[ -r /usr/share/bash-completion/bash_completion ]] && . /usr/share/bash-completion/bash_completion
+
+# Colores de pywal: LS_COLORS, FZF_DEFAULT_OPTS y color0..color15
+[[ -f ~/.cache/wal/colors.sh ]] && . ~/.cache/wal/colors.sh
+
+# fzf: completado **<TAB> y atajos Ctrl-R / Ctrl-T / Alt-C
+[[ -r /usr/share/fzf/completion.bash ]] && . /usr/share/fzf/completion.bash
+[[ -r /usr/share/fzf/key-bindings.bash ]] && . /usr/share/fzf/key-bindings.bash
+
+# fzf-tab-completion: Tab navega/filtra como en Fish (flechas ↑/↓) y muestra
+# las descripciones de flags de pacman. Hereda los colores de FZF_DEFAULT_OPTS
+# (pywal). No modifica PROMPT_COMMAND; cuesta ~1 ms cargarlo.
+if [[ -r ~/.local/share/fzf-tab-completion/fzf-bash-completion.sh ]]; then
+    export FZF_TMUX_HEIGHT="${FZF_TMUX_HEIGHT:-40%}"
+    source ~/.local/share/fzf-tab-completion/fzf-bash-completion.sh
+    _fzf_tab() { FZF_TAB_COMPLETION=1 fzf_bash_completion; }
+    bind -x '"\t": _fzf_tab'
+fi
+
+# Para saltar entre prompts en foot (OSC 133;A).
+# Se declara ANTES de starship/direnv/zoxide: los tres respetan el array y
+# encadenan sus hooks sin sobrescribirlo (Bash 5.3).
+PROMPT_COMMAND=('printf "\e]133;A\e\\"')
+
+# Starship custom prompt (starship.toml intacto)
+eval "$(starship init bash --print-full-init)"
+
+# Direnv + Zoxide
+command -v direnv &>/dev/null && eval "$(direnv hook bash)"
+command -v zoxide &>/dev/null && eval "$(zoxide init bash --cmd cd)"
+
+# Better ls
+alias ls='eza --icons --group-directories-first -1'
+
+# Abreviaciones de fish (abbr) que se expanden en vivo al pulsar Espacio o
+# Enter, en Bash puro. Solo se expanden en posición de comando (inicio de
+# línea o tras ; && || |). El valor no lleva espacio final: lo añade Espacio.
+# >>> abbr-def >>>
+declare -A ABBR=(
+    [lg]='lazygit'
+    [gd]='git diff'
+    [ga]='git add .'
+    [gc]='git commit -am'
+    [gl]='git log'
+    [gs]='git status'
+    [gst]='git stash'
+    [gsp]='git stash pop'
+    [gp]='git push'
+    [gpl]='git pull'
+    [gsw]='git switch'
+    [gsm]='git switch main'
+    [gb]='git branch'
+    [gbd]='git branch -d'
+    [gco]='git checkout'
+    [gsh]='git show'
+    [l]='ls'
+    [ll]='ls -l'
+    [la]='ls -a'
+    [lla]='ls -la'
+    [lmstudio]='nohup lm-studio > /dev/null 2>&1 & disown'
+    [code]='codium'
+    [ps]='sudo pacman -S'
+    [pr]='sudo pacman -R'
+    [i]='yay -S'
+    [download]='aria2c -x 16 -s 16 -c'
+    [update]='flatpak update --noninteractive && flatpak uninstall --unused --noninteractive && yay -Syu --noconfirm && yay -Yc --noconfirm'
+)
+
+_expand_abbr() {
+    local mode="${1:-space}"
+    [[ -n "${READLINE_LINE+x}" ]] || return 0
+    local line="$READLINE_LINE" point="$READLINE_POINT"
+    local start="$point" ch
+    while (( start > 0 )); do
+        ch="${line:start-1:1}"
+        case "$ch" in
+            [[:space:]]|';'|'&'|'|') break ;;
+        esac
+        (( start-- ))
+    done
+    local word="${line:start:point}"
+    if [[ -n "$word" && -n "${ABBR[$word]+x}" ]]; then
+        local prefix="${line:0:start}"
+        prefix="${prefix%"${prefix##*[![:space:]]}"}"   # quita espacios finales
+        if [[ -z "$prefix" || "${prefix: -1}" == ';' || "${prefix: -1}" == '&' || "${prefix: -1}" == '|' ]]; then
+            local repl="${ABBR[$word]}"
+            READLINE_LINE="${line:0:start}${repl}${line:point}"
+            READLINE_POINT=$(( start + ${#repl} ))
+        fi
+    fi
+    if [[ "$mode" == space ]]; then
+        READLINE_LINE="${READLINE_LINE:0:READLINE_POINT} ${READLINE_LINE:READLINE_POINT}"
+        READLINE_POINT=$(( READLINE_POINT + 1 ))
+    fi
+}
+# <<< abbr-def <<<
+
+# Espacio expande (si procede) e inserta el espacio. Enter expande y ejecuta
+# con accept-line (clave auxiliar \C-x\C-z), sin romper el Enter normal.
+# >>> abbr-bind >>>
+bind -x '" ": _expand_abbr space'
+bind -x '"\C-x\C-b": _expand_abbr enter'
+bind '"\C-x\C-z": accept-line'
+bind '"\C-m": "\C-x\C-b\C-x\C-z"'
+# <<< abbr-bind <<<
+
+# Sunshine: arranque manual del servicio (el autoarranque está deshabilitado).
+# Ni fish ni bash permiten abbr/alias con espacios ("sunshine start"), así que
+# sigue siendo una función; los demás subcomandos van al binario real.
+sunshine() {
+    case "$1" in
+        start) systemctl --user start app-dev.lizardbyte.app.Sunshine.service ;;
+        stop)  systemctl --user stop  app-dev.lizardbyte.app.Sunshine.service ;;
+        *)     command sunshine "$@" ;;
+    esac
+}
+
+# Custom colours (kitty en vivo)
+if [[ -n ${KITTY_LISTEN_ON:-} && -f ~/.cache/wal/colors-kitty.conf ]]; then
+    kitty @ --to "$KITTY_LISTEN_ON" set-colors --all ~/.cache/wal/colors-kitty.conf 2>/dev/null
+fi
+
+# PATH de LM Studio, sin duplicar (antes aparecía en .bashrc, .bash_profile y config.fish)
+[[ ":$PATH:" != *":$HOME/.lmstudio/bin:"* ]] && export PATH="$PATH:$HOME/.lmstudio/bin"
+
+# OmniRoute
+export DATA_DIR="$HOME/.config/omniroute"
+
+# Punto de extensión equivalente al user-config.fish de Caelestia
+[[ -f ~/.config/caelestia/user-config.sh ]] && . ~/.config/caelestia/user-config.sh

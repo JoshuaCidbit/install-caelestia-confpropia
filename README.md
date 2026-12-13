@@ -18,11 +18,23 @@ Script de instalación de la configuración personal de Hyprland + Caelestia par
 3. Verifica/instala Caelestia (`caelestia-cli` desde AUR) y ejecuta `caelestia install`.
 4. Verifica quickshell: si `caelestia install` instaló el de nocatalia, lo elimina e instala el oficial.
 5. Aplica dotfiles personales (clona el repo, respalda y rsync).
-6. Configura layout de teclado y sensibilidad del mouse.
-7. Configura el dictado por voz (Handy): prompt de limpieza, hook de saneado, vocabulario ASR y atajos.
-8. Crea `~/Pictures/wallpapers/1080p`.
-9. Habilita/(re)inicia servicios del sistema (con confirmación visible para red/SSH).
-10. Configura sincronización automática SDDM (wallpaper + colores).
+6. **Configura bash como shell**: instala `shell/bashrc`, `shell/bash_profile`,
+   `shell/inputrc` y `shell/user-config.sh` desde las plantillas del repo, deja
+   `foot.ini` con `[main]` + `shell=bash` + `login-shell=yes` y hace
+   `chsh -s /bin/bash`.
+   `inputrc` iguala el autocompletado y el borrado de palabras de Fish vía
+   Readline (incluye `bell-style none`, sin pitido); además instala un completado
+   enriquecido de pacman y `fzf-tab-completion` (Tab navega/filtra con flechas
+   como en Fish, muestra las descripciones de pacman y hereda los colores de
+   `FZF_DEFAULT_OPTS` de pywal; no toca `PROMPT_COMMAND`). El paquete
+   `fzf-tab-completion-git` se instala desde AUR y el parche local de 3 líneas
+   (`shell/fzf-tab-completion.patch`) se aplica en tiempo de instalación; el
+   script de terceros no se versiona en el repo.
+7. Configura layout de teclado y sensibilidad del mouse.
+8. Configura el dictado por voz (Handy): prompt de limpieza, hook de saneado, vocabulario ASR y atajos.
+9. Crea `~/Pictures/wallpapers/1080p`.
+10. Habilita/(re)inicia servicios del sistema (con confirmación visible para red/SSH).
+11. Configura sincronización automática SDDM (wallpaper + colores).
 
 ## Uso
 ```bash
@@ -58,11 +70,18 @@ consola: vive solo en los ajustes de Handy.
 ./tests/run-tests.sh            # todas (menos las que necesitan GUI)
 ./tests/run-tests.sh --todo     # incluye el primer arranque con Handy real
 ```
-Corren `configure_dictation()` contra un `$HOME` falso con stubs de
+Corren las funciones del instalador contra un `$HOME` falso con stubs de
 `pacman`/`sudo`/`pgrep`, así que no tocan ni Handy ni `~/.config/hypr`.
 Comprueban el prompt y el hook contra los bloques de `dictado.md`, los ajustes,
-los atajos, el respaldo de `settings_store.json` y que la API key no se toca.
-En CI además se pasa ShellCheck a `install.sh` y a los scripts de `tests/`.
+los atajos, el respaldo de `settings_store.json`, que la API key no se toca, y
+que `configure_shell()` deja `foot.ini` con `[main]`/bash/login-shell de forma
+idempotente, instala `inputrc` con el fragmento de Readline completo
+(`bell-style none` incluido), el completado enriquecido de pacman en
+`~/.local/share/bash-completion/completions/pacman`, y que instala y parchea
+`fzf-tab-completion` en tiempo de instalación (sin versionar el script de
+terceros: sólo `shell/fzf-tab-completion.patch`), con sintaxis, parche de
+descripciones, `command ps` y enganche de Tab en `~/.bashrc` verificados. En CI
+además se pasa ShellCheck a `install.sh` y a los scripts de `tests/`.
 
 ## Variables de entorno
 - `DOTS_REPO`: repo de dotfiles a clonar/aplicar. Default: `https://github.com/JoshuaCidbit/cachyos-hyprland-config.git`
@@ -75,3 +94,43 @@ En CI además se pasa ShellCheck a `install.sh` y a los scripts de `tests/`.
 ## Notas
 - El script pide confirmación antes de instalar paquetes, clonar/aplicar dotfiles, configurar red/firewall, configurar dictado y de todo lo demás.
 - Tras la instalación recomendada: inicializar pywal (`wal -i ~/Pictures/wallpapers/1080p/<tu-imagen>`), agregar wallpapers y reiniciar sesión.
+- **Shell y colores:** `fastfetch` sale solo en el login (`.bash_profile` +
+  `login-shell=yes` en foot), una vez por terminal nueva y nunca en subshells;
+  el logo y la paleta siguen atados a pywal, porque `apply_wal()` ya regenera
+  `fastfetch/config.jsonc` vía `gen_fastfetch.sh` en cada cambio de wallpaper.
+  El motor de `~/.config/wal/` no se toca.
+- **Fish no se desinstala:** `caelestia-shell` lo exige y Caelestia lo usa como
+  intérprete (`caelestiafox` y la calculadora del launcher). Bash es el shell
+  interactivo; fish queda como herramienta interna del entorno.
+- **Completado estilo Fish (fzf-tab-completion):** Tab abre una lista fzf
+  navegable con flechas ↑/↓ y filtrable al escribir; hereda los colores de
+  `FZF_DEFAULT_OPTS` (pywal) y no modifica `PROMPT_COMMAND`. El paquete
+  `fzf-tab-completion-git` (AUR) instala el script en el sistema; el instalador
+  lo copia a `~/.local/share/fzf-tab-completion/fzf-bash-completion.sh` (de ahí
+  lo carga `~/.bashrc`, ~1 ms) y, si el paquete no está, lo descarga del upstream
+  fijado por commit. **No se versiona el script de terceros**: sólo se guarda
+  `shell/fzf-tab-completion.patch` (3 líneas) y se aplica en tiempo de
+  instalación. El parche añade un 4º campo `flag\x02descripción` para que las
+  flags de pacman conserven su descripción dentro de fzf, y usa `command ps` en
+  la limpieza del coproc para que alias como `ps='sudo pacman -S'` no pidan
+  contraseña al pulsar Tab.
+- **Abreviaciones estilo Fish (abbr):** `~/.bashrc` define `ABBR` con las 27
+  abreviaciones originales de Fish (`ga`, `gc`, `gs`, `ll`, `download`…) y
+  `_expand_abbr`, conectada a Espacio y Enter con `bind -x`. Al escribir una
+  abreviatura en posición de comando (inicio o tras `;`, `&&`, `||`, `|`) y
+  pulsar Espacio/Enter, se sustituye por el comando completo en la línea; fuera
+  de esa posición no se toca. Solo `ls` sigue siendo alias real. No interfiere
+  con Tab (`_fzf_tab`), Ctrl+R, Ctrl+Backspace ni `PROMPT_COMMAND`.
+- **Completado de pacman:** se instala en
+  `~/.local/share/bash-completion/completions/pacman`. En modo fzf muestra cada
+  flag con su descripción; en Readline nativo (si fzf-tab no está) imprime la
+  tabla encima del prompt. bash-completion lo carga de forma perezosa al
+  completar `pacman`, así que no afecta al arranque de `~/.bashrc`.
+- Si un `caelestia install` posterior revierte `foot.ini` a `shell=fish`, vuelve
+  a ejecutar `configure_shell()` (o el instalador) para re-aplicar el parche.
+- `chsh` requiere contraseña (PAM `pam_unix`); el instalador lo intenta con
+  `sudo` y, si no puede, te indica ejecutarlo a mano.
+- **Pendiente (fase diferida):** parchear la calculadora del launcher de Caelestia
+  para que use `bash -c` en vez de `fish -C`
+  (`/etc/xdg/quickshell/caelestia/modules/launcher/items/CalcItem.qml`). Se hará
+  en una fase posterior; ojo: un upgrade de Caelestia puede revertirlo.

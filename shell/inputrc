@@ -1,0 +1,20 @@
+# ~/.inputrc — plantilla de install-caelestia-confpropia
+# Se instala como ~/.inputrc desde configure_shell().
+# Readline: autocompletado y edición de palabras al estilo Fish (sin plugins externos).
+
+# Silenciar el pitido de la terminal (bell de Readline)
+set bell-style none
+
+# Autocompletado al primer Tab, coloreado y navegable (como Fish)
+set show-all-if-ambiguous on
+set show-all-if-unmodified on
+set colored-stats on
+set colored-completion-prefix on
+set completion-ignore-case on
+TAB: menu-complete
+"\e[Z": menu-complete-backward
+
+# Borrar palabra hacia atrás con Ctrl+Backspace y hacia adelante con Ctrl+Suprimir
+"\e\x7f": backward-kill-word
+"\C-h": backward-kill-word
+"\e[3;5~": kill-word

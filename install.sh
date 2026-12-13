@@ -1,30 +1,11 @@
 #!/usr/bin/env bash
-# =============================================================================
-#  install.sh — Hyprland / Caelestia + dotfiles personales
 #  Compatible con: Arch / CachyOS / Manjaro
-#
-#  Qué hace este script, en orden:
-#    1. Verifica distro y herramientas necesarias (git, curl, yay/paru)
-#    2. Instala dependencias del sistema (pacman + AUR)
-#    3. Instala Caelestia vía AUR (caelestia-cli) + `caelestia install`
-#    4. Aplica dotfiles personales encima de Caelestia con rsync
-#    5. Configura layout de teclado y sensibilidad en hypr/modules/input.lua
-#    6. Configura dictado por voz (Handy): prompt, hook, vocabulario y atajos
-#    7. Crea ~/Pictures/wallpapers/1080p para evitar errores de wal
-#    8. Habilita servicios del sistema (sddm, bluetooth, NetworkManager, ufw)
-#    9. Configura la sincronización automática de SDDM (wallpaper + colores)
-#
 #  Uso:
 #    chmod +x install.sh && ./install.sh
 #    ./install.sh --solo-dictado    # solo (re)configura Handy
-#
-#  Dictado: la API key de OpenRouter se pega en la GUI de Handy, nunca aquí.
-#  Guía completa (prompt y hook incluidos): dictado.md junto a este script.
-# =============================================================================
 
 set -euo pipefail
 
-# ── Colores ───────────────────────────────────────────────────────────────────
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -32,7 +13,7 @@ CYAN='\033[0;36m'
 BOLD='\033[1m'
 RESET='\033[0m'
 
-# ── Helpers de output ─────────────────────────────────────────────────────────
+# ── Helpers de output ──
 info()  { echo -e "${CYAN}${BOLD}[INFO]${RESET}  $*"; }
 ok()    { echo -e "${GREEN}${BOLD}[ OK ]${RESET}  $*"; }
 warn()  { echo -e "${YELLOW}${BOLD}[WARN]${RESET}  $*"; }
@@ -45,7 +26,7 @@ ask() {
     [[ "${reply,,}" == "s" || "${reply,,}" == "si" || "${reply,,}" == "sí" ]]
 }
 
-# ── Limpieza en caso de interrupción ─────────────────────────────────────────
+# ── Limpieza en caso de interrupción ──
 DOTS_TMP=""
 BACKUP_DIR=""
 cleanup() {
@@ -56,7 +37,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-# ── 0. Verificaciones previas ─────────────────────────────────────────────────
+# ── 0. Verificaciones previas ──
 
 check_not_root() {
     if [[ "${EUID}" -eq 0 ]]; then
@@ -96,7 +77,7 @@ check_script_deps() {
     ok "Dependencias del script presentes."
 }
 
-# ── Resolución de usuario real ────────────────────────────────────────────────
+# ── Resolución de usuario real ──
 # Soporta tanto `sudo ./install.sh` (SUDO_USER disponible)
 # como `./install.sh` con sudo interno (SUDO_USER vacío, usamos $USER).
 resolve_real_user() {
@@ -117,13 +98,12 @@ check_caelestia() {
     fi
 }
 
-# ── 1. Dependencias del sistema ───────────────────────────────────────────────
+# ── 1. Dependencias del sistema ──
 install_deps() {
     info "Instalando dependencias del sistema..."
 
     local pacman_pkgs=(
 
-        # Quickshell
         quickshell
         
         # Terminal
@@ -162,19 +142,20 @@ install_deps() {
         socat
         jq
         libnotify
+        # Shell (completados + fzf; fzf-tab-completion-git viene de AUR y
+        # configure_shell() lo copia/parchea a ~/.local/share)
+        bash-completion
+        fzf
 
         # Multimedia
         ffmpegthumbnailer
 
-        # Bluetooth
         bluez
         bluez-utils
 
-        # Red
         networkmanager
         ufw
 
-        # Display manager
         sddm
 
         # Misc
@@ -184,7 +165,6 @@ install_deps() {
         gtk-layer-shell
         qpwgraph
 
-        # Gamemode
         gamemode
 
         # Requeridos por hypr/modules/auto-start.lua
@@ -212,6 +192,7 @@ install_deps() {
         pixie-sddm-git
         python-pywal16
         handy-bin
+        fzf-tab-completion-git
     )
 
     info "  [pacman] Instalando paquetes oficiales..."
@@ -223,7 +204,7 @@ install_deps() {
     ok "Dependencias instaladas."
 }
 
-# ── 2. Caelestia ─────────────────────────────────────────────────────────────
+# ── 2. Caelestia ──
 # Instala Caelestia desde el paquete estable de AUR (caelestia-cli, ya no hace
 # falta la version -git) y ejecuta `caelestia install`. Luego verifica quickshell:
 # Caelestia puede instalarlo desde su repo propio (p.ej. nocatalia), en cuyo caso
@@ -235,7 +216,6 @@ configure_quickshell() {
     if pacman -Q quickshell &>/dev/null; then
         ok "  quickshell ya está instalado."
 
-        # Caelestia suele instalar quickshell desde su repo propio (p.ej. nocatalia).
         local qs_repo="core"
         local installer_file="/var/lib/pacman/local/quickshell/INSTALLER"
         if [[ -f "${installer_file}" ]]; then
@@ -274,7 +254,7 @@ configure_caelestia() {
     configure_quickshell
 }
 
-# ── 3. Dotfiles personales ────────────────────────────────────────────────────
+# ── 3. Dotfiles personales ──
 DOTS_REPO="${DOTS_REPO:-https://github.com/JoshuaCidbit/cachyos-hyprland-config.git}"
 CONFIG_DIR="${HOME}/.config"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -370,7 +350,137 @@ apply_dotfiles() {
     ok "Dotfiles aplicados."
 }
 
-# ── 4. Configuración de input (teclado + sensibilidad) ───────────────────────
+# ── 3b. Shell por defecto: bash + fastfetch de login ──
+# Va DESPUÉS de apply_dotfiles(): `caelestia install` y la plantilla upstream
+# (~/.local/state/caelestia/dots/foot/foot.ini) pueden dejar shell=fish, así que
+# se re-parsea foot.ini al final. El paquete fish NO se desinstala: Caelestia lo
+# usa como intérprete (caelestiafox y la calculadora del launcher).
+# Origen del script upstream de fzf-tab-completion (lo instala el paquete AUR
+# fzf-tab-completion-git). La variable es sobreescribible para las pruebas.
+FZF_TAB_UPSTREAM="${FZF_TAB_UPSTREAM:-/usr/share/fzf-tab-completion/bash/fzf-bash-completion.sh}"
+FZF_TAB_URL="${FZF_TAB_URL:-https://raw.githubusercontent.com/lincheney/fzf-tab-completion/4850357/bash/fzf-bash-completion.sh}"
+
+# Copia el script de fzf-tab-completion a ~/.local/share (el ~/.bashrc lo
+# sourcea desde ahí) y le aplica el parche mínimo de shell/. Nunca se versiona
+# el script de terceros: sólo el .patch de 3 líneas.
+instalar_fzf_tab() {
+    local destino="$1" plantillas="$2"
+    local parche="${plantillas}/fzf-tab-completion.patch"
+    local tmp=""
+
+    if [[ ! -f "${destino}" ]]; then
+        mkdir -p "$(dirname "${destino}")"
+        if [[ -r "${FZF_TAB_UPSTREAM}" ]]; then
+            install -m 644 "${FZF_TAB_UPSTREAM}" "${destino}"
+        else
+            info "  fzf-tab-completion-git no instalado; descargando el script upstream..."
+            tmp="$(mktemp)"
+            if curl -fsSL "${FZF_TAB_URL}" -o "${tmp}"; then
+                install -m 644 "${tmp}" "${destino}"
+            else
+                warn "  No se pudo descargar fzf-tab-completion; Tab usará Readline nativo."
+                rm -f "${tmp}"
+                return 0
+            fi
+            rm -f "${tmp}"
+        fi
+        chown "${REAL_USER}:$(id -gn "${REAL_USER}")" "${destino}" 2>/dev/null || true
+    fi
+
+    # Parche mínimo: descripciones (\x02), 4º campo en fzf y `command ps -ef`
+    # (un alias del usuario podía pedir sudo en cada Tab). Idempotente: la
+    # guardia evita que `patch` detecte el parche invertido y cree .rej.
+    if ! grep -q 'with-nth=2,3,4' "${destino}"; then
+        if [[ -f "${parche}" ]] && patch --forward --batch -r - "${destino}" "${parche}" >/dev/null; then
+            ok "  fzf-tab-completion: parche de descripciones aplicado"
+        else
+            warn "  No se pudo aplicar ${parche}; las descripciones no se mostrarán."
+        fi
+    fi
+}
+
+configure_shell() {
+    info "Configurando bash como shell (bashrc, profile, inputrc, completados de pacman/fzf-tab, foot.ini y chsh)..."
+
+    local plantillas="${SCRIPT_DIR}/shell"
+    local rc="${REAL_HOME}/.bashrc"
+    local profile="${REAL_HOME}/.bash_profile"
+    local inputrc="${REAL_HOME}/.inputrc"
+    local user_conf="${REAL_HOME}/.config/caelestia/user-config.sh"
+    local pac_completion="${REAL_HOME}/.local/share/bash-completion/completions/pacman"
+    local fzf_tab="${REAL_HOME}/.local/share/fzf-tab-completion/fzf-bash-completion.sh"
+    local foot_ini="${CONFIG_DIR}/foot/foot.ini"
+
+    # Backup de los dotfiles de $HOME antes de reemplazarlos.
+    [[ -f "${rc}" ]]      && cp -a "${rc}" "${rc}.bak-install"
+    [[ -f "${profile}" ]] && cp -a "${profile}" "${profile}.bak-install"
+    [[ -f "${inputrc}" ]] && cp -a "${inputrc}" "${inputrc}.bak-install"
+    [[ -f "${pac_completion}" ]] && cp -a "${pac_completion}" "${pac_completion}.bak-install"
+    [[ -f "${fzf_tab}" ]] && cp -a "${fzf_tab}" "${fzf_tab}.bak-install"
+
+    for par in "bashrc:${rc}" "bash_profile:${profile}" "inputrc:${inputrc}" "pacman-completion:${pac_completion}" "user-config.sh:${user_conf}"; do
+        local origen="${plantillas}/${par%%:*}" destino="${par#*:}"
+        if [[ ! -f "${origen}" ]]; then
+            warn "  Falta la plantilla ${origen}, saltando."
+            continue
+        fi
+        mkdir -p "$(dirname "${destino}")"
+        install -m 644 "${origen}" "${destino}"
+        chown "${REAL_USER}:$(id -gn "${REAL_USER}")" "${destino}" 2>/dev/null || true
+        ok "  Instalado: ${destino}"
+    done
+
+    instalar_fzf_tab "${fzf_tab}" "${plantillas}"
+
+    # foot.ini: [main] explícito, shell=bash y login-shell=yes (para que bash
+    # lea .bash_profile una vez por terminal y fastfetch no se repita en subshells).
+    if [[ -f "${foot_ini}" ]]; then
+        local tmp
+        tmp="$(mktemp)"
+        # Partimos siempre de un fichero con [main]: si no lo tiene, lo anteponemos
+        # (foot asume [main] para las claves previas a la primera sección).
+        if grep -q '^\[main\]' "${foot_ini}"; then
+            cp "${foot_ini}" "${tmp}"
+        else
+            { echo '[main]'; cat "${foot_ini}"; } > "${tmp}"
+        fi
+        # Un único parche: reemplaza lo que exista y añade lo que falte al salir
+        # de [main] (o al final del fichero).
+        awk '
+            /^\[/ {
+                if (in_main) { if (!v_shell) print "shell=bash"; if (!v_login) print "login-shell=yes" }
+                in_main = ($0 == "[main]")
+            }
+            in_main && /^[[:space:]]*shell[[:space:]]*=/       { print "shell=bash"; v_shell=1; next }
+            in_main && /^[[:space:]]*login-shell[[:space:]]*=/ { print "login-shell=yes"; v_login=1; next }
+            { print }
+            END { if (in_main) { if (!v_shell) print "shell=bash"; if (!v_login) print "login-shell=yes" } }
+        ' "${tmp}" > "${tmp}.2"
+        install -m 644 "${tmp}.2" "${foot_ini}"
+        chown "${REAL_USER}:$(id -gn "${REAL_USER}")" "${foot_ini}" 2>/dev/null || true
+        rm -f "${tmp}" "${tmp}.2"
+        ok "  foot.ini: [main] con shell=bash y login-shell=yes"
+    else
+        warn "  No se encontró ${foot_ini}; créalo con shell=bash y login-shell=yes."
+    fi
+
+    # chsh exige la contraseña (PAM pam_unix); con sudo se evita el prompt.
+    local shell_actual
+    shell_actual="$(getent passwd "${REAL_USER}" | cut -d: -f7)"
+    if [[ "${shell_actual}" != "/bin/bash" ]]; then
+        info "  Cambiando el shell de ${REAL_USER} (${shell_actual} → /bin/bash)..."
+        if sudo chsh -s /bin/bash "${REAL_USER}" 2>/dev/null; then
+            ok "  Shell por defecto: /bin/bash"
+        else
+            warn "  No se pudo hacer chsh (requiere contraseña). Ejecuta a mano:"
+            warn "    chsh -s /bin/bash ${REAL_USER}"
+        fi
+    else
+        ok "  El shell de ${REAL_USER} ya es /bin/bash"
+    fi
+}
+
+# ── 4. Configuración de input (teclado + sensibilidad) ──
 configure_input() {
     info "Configurando hypr/hyprland/input.lua..."
 
@@ -415,7 +525,7 @@ configure_input() {
     fi
 }
 
-# ── 5. Dictado por voz (Handy) ────────────────────────────────────────────────
+# ── 5. Dictado por voz (Handy) ──
 # Deja el dictado listo: paquetes, prompt de limpieza, hook, vocabulario ASR,
 # ajustes no secretos y atajos. La API key de OpenRouter NUNCA se escribe aquí:
 # se pega una sola vez en la GUI de Handy. Guía completa: dictado.md.
@@ -435,7 +545,7 @@ configure_dictation() {
         return 0
     fi
 
-    # ── Paquetes ─────────────────────────────────────────────────────────────
+    # ── Paquetes ──
     local sys_missing=()
     for pkg in gtk-layer-shell wtype wl-clipboard; do
         pacman -Q "${pkg}" &>/dev/null || sys_missing+=("${pkg}")
@@ -450,7 +560,7 @@ configure_dictation() {
     fi
     ok "  handy-bin $(pacman -Q handy-bin | awk '{print $2}')"
 
-    # ── Prompt y hook desde dictado.md (fuente única) ────────────────────────
+    # ── Prompt y hook desde dictado.md (fuente única) ──
     local tmp_dir tmp_prompt tmp_hook
     tmp_dir="$(mktemp -d)"
     tmp_prompt="${tmp_dir}/prompt.txt"
@@ -493,7 +603,7 @@ PY
     install -m 0755 "${tmp_hook}" "${DICTADO_DIR}/hooks/transcription"
     ok "  Hook instalado: ${DICTADO_DIR}/hooks/transcription"
 
-    # ── settings_store.json (solo campos no secretos) ───────────────────────
+    # ── settings_store.json (solo campos no secretos) ──
     local settings="${DICTADO_DIR}/settings_store.json"
     if [[ ! -f "${settings}" ]] && command -v handy &>/dev/null && [[ "$(id -un)" == "${REAL_USER}" ]]; then
         info "  Primer arranque de Handy para que cree su configuración..."
@@ -612,7 +722,7 @@ PY
         fi
     fi
 
-    # ── Atajos ───────────────────────────────────────────────────────────────
+    # ── Atajos ──
     local cfg_dir="${REAL_HOME}/.config"
     local vars_file="${cfg_dir}/hypr/variables.lua"
     local binds_file="${cfg_dir}/hypr/hyprland/keybinds.lua"
@@ -674,7 +784,7 @@ PY
         warn "  Sesión de Hyprland no detectada: los atajos aplican al reiniciar."
     fi
 
-    # ── Comprobación determinista del hook ──────────────────────────────────
+    # ── Comprobación determinista del hook ──
     local ruido legit
     ruido="$(printf 'eh mm este' | "${DICTADO_DIR}/hooks/transcription")"
     legit="$(printf 'Hola buenas tardes.' | "${DICTADO_DIR}/hooks/transcription")"
@@ -684,7 +794,7 @@ PY
         warn "  Hook con resultado inesperado: ruido='${ruido}' legit='${legit}'"
     fi
 
-    # ── GPU/CPU ─────────────────────────────────────────────────────────────
+    # ── GPU/CPU ──
     if command -v lspci &>/dev/null && lspci 2>/dev/null | grep -qi "nvidia"; then
         ok "  GPU NVIDIA detectada: usa Whisper Large v3 Turbo (Vulkan)"
     else
@@ -701,14 +811,14 @@ PY
     echo ""
 }
 
-# ── 6. Carpeta de wallpapers ──────────────────────────────────────────────────
+# ── 6. Carpeta de wallpapers ──
 ensure_wallpaper_dir() {
     info "Creando carpeta de wallpapers (si no existe)..."
     mkdir -p "${HOME}/Pictures/wallpapers/1080p"
     ok "  ${HOME}/Pictures/wallpapers/1080p lista."
 }
 
-# ── 7. Servicios del sistema ──────────────────────────────────────────────────
+# ── 7. Servicios del sistema ──
 enable_services() {
     info "Habilitando servicios del sistema..."
 
@@ -806,7 +916,6 @@ enable_services() {
     loginctl enable-linger "${REAL_USER}"
     ok "  Linger habilitado para ${REAL_USER}."
     
-    # SDDM
     info "Configurando SDDM como display manager..."
     
     # Deshabilitar cualquier otro DM que pudiera estar activo
@@ -817,14 +926,12 @@ enable_services() {
         fi
     done
     
-    # Habilitar
     if sudo systemctl enable sddm 2>/dev/null; then
         ok "  SDDM habilitado (arrancará en el próximo boot)."
     else
         warn "  No se pudo habilitar SDDM."
     fi
     
-    # Iniciar ahora (sesión actual)
     if sudo systemctl start sddm.service 2>/dev/null; then
         ok "  SDDM iniciado."
     else
@@ -833,7 +940,7 @@ enable_services() {
     fi
 }
 
-# ── 8. Sincronización de wallpaper/colores con SDDM (theme pixie) ────────────
+# ── 8. Sincronización de wallpaper/colores con SDDM (theme pixie) ──
 SDDM_THEME_NAME="pixie"
 
 configure_sddm_sync() {
@@ -893,7 +1000,7 @@ EOF
     ok "  Sincronización SDDM lista (sin password) para el theme '${SDDM_THEME_NAME}'."
 }
 
-# ── Pantalla de bienvenida ────────────────────────────────────────────────────
+# ── Pantalla de bienvenida ──
 print_summary() {
     local aur_label="${AUR_HELPER:-yay/paru}"
     echo ""
@@ -910,11 +1017,12 @@ print_summary() {
     echo "    1. Instalar dependencias (pacman + ${aur_label})"
     echo "    2. Instalar Caelestia (caelestia-cli + caelestia install, luego quickshell oficial)"
     echo "    3. Aplicar dotfiles personales (reemplazo total, conservando symlinks)"
-    echo "    4. Configurar layout de teclado y sensibilidad del mouse"
-    echo "    5. Configurar dictado por voz (Handy + prompt, hook y atajos)"
-    echo "    6. Crear ~/Pictures/wallpapers/1080p"
-    echo "    7. Habilitar/(re)iniciar servicios del sistema"
-    echo "    8. Configurar sincronización automática SDDM (wallpaper + colores)"
+    echo "    4. Configurar bash como shell (bashrc/profile, foot.ini, chsh)"
+    echo "    5. Configurar layout de teclado y sensibilidad del mouse"
+    echo "    6. Configurar dictado por voz (Handy + prompt, hook y atajos)"
+    echo "    7. Crear ~/Pictures/wallpapers/1080p"
+    echo "    8. Habilitar/(re)iniciar servicios del sistema"
+    echo "    9. Configurar sincronización automática SDDM (wallpaper + colores)"
     echo ""
     echo -e "${YELLOW}  AVISO: Se instalarán paquetes y se modificará ~/.config${RESET}"
     echo -e "${YELLOW}  RECUERDA: Tener Caelestia instalado (caelestia-cli + caelestia install)${RESET}"
@@ -922,7 +1030,7 @@ print_summary() {
     echo ""
 }
 
-# ── Mensaje de cierre ─────────────────────────────────────────────────────────
+# ── Mensaje de cierre ──
 print_done() {
     echo ""
     echo -e "${BOLD}${GREEN}╔══════════════════════════════════════════════╗${RESET}"
@@ -950,13 +1058,17 @@ print_done() {
     echo ""
     echo -e "  ${BOLD}4. Reiniciar sesión${RESET} (logout o reboot) para cargar Hyprland con SDDM."
     echo ""
+    echo -e "  ${BOLD}5. Verificar el shell${RESET}: al abrir foot debe salir fastfetch UNA vez,"
+    echo "     con el prompt de Starship y la paleta de pywal. Si chsh no se aplicó,"
+    echo -e "     ejecuta ${BOLD}chsh -s /bin/bash ${REAL_USER}${RESET} y reinicia la sesión."
+    echo ""
     if [[ -n "${BACKUP_DIR}" && -d "${BACKUP_DIR}" ]]; then
         echo -e "  ${YELLOW}Tus configs anteriores están en: ${BACKUP_DIR}${RESET}"
         echo ""
     fi
 }
 
-# ── Main ──────────────────────────────────────────────────────────────────────
+# ── Main ──
 main() {
     check_not_root
     check_distro
@@ -980,6 +1092,7 @@ main() {
     install_deps
     configure_caelestia
     apply_dotfiles
+    configure_shell
     configure_input
     configure_dictation
     ensure_wallpaper_dir
