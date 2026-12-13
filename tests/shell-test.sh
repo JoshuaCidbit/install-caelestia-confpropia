@@ -260,6 +260,14 @@ chk "grep -qF -e \"-x 'TAB'\" ${FAKE}/.bashrc"                   'bashrc: Tab re
 chk "grep -qF -e \"-f 'C-h'\" ${FAKE}/.bashrc"                   'bashrc: Ctrl+Backspace en ble'
 chk "grep -qF 'kill-backward-cword' ${FAKE}/.bashrc"                  'bashrc: widget de borrar palabra'
 chk "grep -qF 'blesh-git' ${SRC_DIR}/install.sh"                      'install.sh: blesh-git en AUR'
+chk "grep -qF 'ble-face auto_complete=fg=12' ${FAKE}/.bashrc"        'bashrc: fantasma sin fondo, color pywal'
+chk "grep -qF 'ble-face menu_complete_selected=fg=15,bold' ${FAKE}/.bashrc" 'bashrc: menú sin reverse'
+chk "! grep -q 'ble-face.*bg=' ${FAKE}/.bashrc"                       'bashrc: faces sin fondos'
+chk "grep -qF 'shopt -q login_shell' ${FAKE}/.bashrc"                 'bashrc: saludo solo en login'
+chk "grep -qF 'fastfetch --key-padding-left 5' ${FAKE}/.bashrc"      'bashrc: fastfetch en bashrc'
+chk "[[ \$(grep -n 'fastfetch --key-padding-left 5' ${FAKE}/.bashrc | cut -d: -f1) -lt \$(grep -n 'ble-attach' ${FAKE}/.bashrc | tail -1 | cut -d: -f1) ]]" \
+                                                                 'bashrc: saludo antes de ble-attach'
+chk "! grep -q 'fastfetch --key-padding' ${FAKE}/.bash_profile"        'bash_profile: sin saludo duplicado'
 # El fallback sin ble.sh sigue intacto y los marcadores de abbr no se tocan.
 chk "grep -qF '_expand_abbr space' ${FAKE}/.bashrc && grep -qF 'bind -x' ${FAKE}/.bashrc" \
                                                                 'bashrc: fallback Readline de Espacio'

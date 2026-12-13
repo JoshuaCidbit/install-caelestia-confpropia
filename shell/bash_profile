@@ -1,17 +1,11 @@
 #
-# ~/.bash_profile — plantilla de install-caelestia-confpropia
-# Se instala como ~/.bash_profile desde configure_shell().
+# ~/.bash_profile
 #
 
 [[ -f ~/.bashrc ]] && . ~/.bashrc
 
-# Greeting: solo aquí (login shell) para que fastfetch salga UNA vez por
-# terminal nueva y nunca en subshells (`bash`, tmux...), que solo leen .bashrc.
-# La lógica de colores es la misma que en fish_greeting.fish y sigue atada a
-# wal: apply_wal() regenera config.jsonc vía gen_fastfetch.sh en cada cambio
-# de wallpaper, y `sequences` fija la paleta viva de la terminal.
-if [[ -f ~/.cache/wal/sequences ]]; then
-    cat ~/.cache/wal/sequences
-    [[ -x ~/.config/fastfetch/gen_fastfetch.sh ]] && ~/.config/fastfetch/gen_fastfetch.sh 2>/dev/null
-    command -v fastfetch &>/dev/null && fastfetch --key-padding-left 5
-fi
+# El saludo (fastfetch + wal sequences) vive ahora en ~/.bashrc, justo antes de
+# ble-attach, para que el logo ASCII no se solape con el prompt de starship.
+# Sigue saliendo una sola vez por terminal nueva: allí se protege con
+# `shopt -q login_shell`, así que las subshells (que solo leen .bashrc) no lo
+# repiten.

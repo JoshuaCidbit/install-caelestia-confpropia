@@ -168,6 +168,18 @@ if [[ ${BLE_VERSION-} ]]; then
         # Texto fantasma a partir del historial: →/C-f/Fin lo aceptan.
         bleopt complete_auto_complete=1
 
+        # Autocompletado sin contornos: los faces por defecto pintan fondos
+        # (auto_complete bg=254, menu_filter_input bg=229, cmdinfo bg=155),
+        # reverse (menu_complete_selected) y bold (menu_complete_match). Se
+        # deja SOLO color de texto, tomado de la paleta pywal viva (índice 12,
+        # el azul de acento que `sequences` redefine con cada wallpaper), para
+        # distinguir la sugerencia sin bloques ni bordes feos.
+        ble-face auto_complete=fg=12
+        ble-face menu_complete_match=fg=12
+        ble-face menu_complete_selected=fg=15,bold
+        ble-face cmdinfo_cd_cdpath=fg=12
+        ble-face menu_filter_input=fg=12
+
         ble-bind -f 'SP'  'abbr-space'
         ble-bind -f 'RET' 'abbr-accept-line'
         ble-bind -f 'C-m' 'abbr-accept-line'
@@ -217,6 +229,19 @@ export DATA_DIR="$HOME/.config/omniroute"
 # Punto de extensión equivalente al user-config.fish de Caelestia
 [[ -f ~/.config/caelestia/user-config.sh ]] && . ~/.config/caelestia/user-config.sh
 
+# Saludo (fastfetch): una vez por terminal nueva y nunca en subshells. Va aquí,
+# ANTES de ble-attach, porque si ble.sh ya pintó el prompt, fastfetch dibuja el
+# logo ASCII encima de esa primera línea y se solapa con el prompt de starship.
+# La lógica de colores es la misma que en fish_greeting.fish y sigue atada a wal:
+# apply_wal() regenera config.jsonc vía gen_fastfetch.sh en cada cambio de
+# wallpaper, y `sequences` fija la paleta viva de la terminal.
+if shopt -q login_shell && [[ -f ~/.cache/wal/sequences ]]; then
+    cat ~/.cache/wal/sequences
+    [[ -x ~/.config/fastfetch/gen_fastfetch.sh ]] && ~/.config/fastfetch/gen_fastfetch.sh 2>/dev/null
+    command -v fastfetch &>/dev/null && fastfetch --key-padding-left 5
+fi
+
 # ble.sh se adjunta al final: el PROMPT_COMMAND ya está encadenado (OSC 133;A
-# + direnv + zoxide) y starship ya está enganchado a blehook PRECMD.
+# + direnv + zoxide) y starship ya está enganchado a blehook PRECMD. Los faces
+# de autocompletado se ajustan en el hook ATTACH (_ble_abbr_setup).
 [[ ${BLE_VERSION-} ]] && ble-attach

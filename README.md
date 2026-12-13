@@ -98,10 +98,14 @@ además se pasa ShellCheck a `install.sh` y a los scripts de `tests/`.
 ## Notas
 - El script pide confirmación antes de instalar paquetes, clonar/aplicar dotfiles, configurar red/firewall, configurar dictado y de todo lo demás.
 - Tras la instalación recomendada: inicializar pywal (`wal -i ~/Pictures/wallpapers/1080p/<tu-imagen>`), agregar wallpapers y reiniciar sesión.
-- **Shell y colores:** `fastfetch` sale solo en el login (`.bash_profile` +
-  `login-shell=yes` en foot), una vez por terminal nueva y nunca en subshells;
-  el logo y la paleta siguen atados a pywal, porque `apply_wal()` ya regenera
-  `fastfetch/config.jsonc` vía `gen_fastfetch.sh` en cada cambio de wallpaper.
+- **Shell y colores:** `fastfetch` sale solo en el login (foot con
+  `login-shell=yes` → `shopt -q login_shell`), una vez por terminal nueva y nunca
+  en subshells. El bloque vive al final de `~/.bashrc`, **ANTES de
+  `ble-attach`**: si ble.sh pintara el prompt primero, fastfetch dibujaría el logo
+  ASCII encima de esa primera línea y se solaparía con el prompt de starship.
+  El saludo aplica `~/.cache/wal/sequences`
+  y `gen_fastfetch.sh`, así que el logo y la paleta siguen atados a pywal, porque
+  `apply_wal()` ya regenera `fastfetch/config.jsonc` en cada cambio de wallpaper.
   El motor de `~/.config/wal/` no se toca.
 - **Fish no se desinstala:** `caelestia-shell` lo exige y Caelestia lo usa como
   intérprete (`caelestiafox` y la calculadora del launcher). Bash es el shell
@@ -120,6 +124,14 @@ además se pasa ShellCheck a `install.sh` y a los scripts de `tests/`.
   igual, sin ble.sh. `PROMPT_COMMAND` (OSC `133;A` + zoxide) y los hooks
   `PRECMD` de starship/direnv se encadenan sin duplicarse: ble.sh no emite OSC
   propio y direnv se engancha a `blehook PRECMD` al detectar `BLE_VERSION`.
+- **Colores del autocompletado:** los faces de ble.sh traen fondos y contornos por
+  defecto (`auto_complete bg=254`, `menu_filter_input bg=229`,
+  `cmdinfo_cd_cdpath bg=155`) más `reverse`/`bold` en el menú. En el hook
+  `ATTACH` se reescriben con `ble-face` para dejar **solo color de texto**: el
+  fantasma y las coincidencias usan `fg=12` y el seleccionado `fg=15,bold`, es
+  decir índices 12/15 de la paleta ANSI que `~/.cache/wal/sequences` redefine en
+  cada cambio de wallpaper. La sugerencia se distingue por color, sin bloques ni
+  bordes, y sigue a pywal en vivo.
 - **Completado estilo Fish (fzf-tab-completion):** Tab abre una lista fzf
   navegable con flechas ↑/↓ y filtrable al escribir; hereda los colores de
   `FZF_DEFAULT_OPTS` (pywal) y no modifica `PROMPT_COMMAND`. El paquete
