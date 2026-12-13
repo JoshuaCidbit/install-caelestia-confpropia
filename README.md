@@ -14,7 +14,8 @@ Script de instalación de la configuración personal de Hyprland + Caelestia par
 
 ## Qué hace el script
 1. Verifica distro y herramientas necesarias (git, curl, yay/paru).
-2. Instala dependencias del sistema (pacman + AUR; incluye `python-pywal16` y `handy-bin`).
+2. Instala dependencias del sistema (pacman + AUR; incluye `python-pywal16`,
+   `handy-bin` y `blesh-git`).
 3. Verifica/instala Caelestia (`caelestia-cli` desde AUR) y ejecuta `caelestia install`.
 4. Verifica quickshell: si `caelestia install` instaló el de nocatalia, lo elimina e instala el oficial.
 5. Aplica dotfiles personales (clona el repo, respalda y rsync).
@@ -22,8 +23,11 @@ Script de instalación de la configuración personal de Hyprland + Caelestia par
    `shell/inputrc` y `shell/user-config.sh` desde las plantillas del repo, deja
    `foot.ini` con `[main]` + `shell=bash` + `login-shell=yes` y hace
    `chsh -s /bin/bash`.
-   `inputrc` iguala el autocompletado y el borrado de palabras de Fish vía
-   Readline (incluye `bell-style none`, sin pitido); además instala un completado
+   `~/.bashrc` carga **ble.sh** (`blesh-git` de AUR) con `--noattach` y lo
+   adjunta al final: resaltado de sintaxis en vivo y autosugerencias del
+   historial en texto fantasma que se aceptan con → / `C-f` / Fin. `inputrc`
+   iguala el autocompletado y el borrado de palabras de Fish vía Readline
+   (incluye `bell-style none`, sin pitido); además instala un completado
    enriquecido de pacman y `fzf-tab-completion` (Tab navega/filtra con flechas
    como en Fish, muestra las descripciones de pacman y hereda los colores de
    `FZF_DEFAULT_OPTS` de pywal; no toca `PROMPT_COMMAND`). El paquete
@@ -102,6 +106,20 @@ además se pasa ShellCheck a `install.sh` y a los scripts de `tests/`.
 - **Fish no se desinstala:** `caelestia-shell` lo exige y Caelestia lo usa como
   intérprete (`caelestiafox` y la calculadora del launcher). Bash es el shell
   interactivo; fish queda como herramienta interna del entorno.
+- **ble.sh (blesh-git):** `~/.bashrc` hace
+  `source /usr/share/blesh/ble.sh --noattach` justo tras la guarda interactiva y
+  `[[ ${BLE_VERSION-} ]] && ble-attach` al final, para que starship, direnv,
+  zoxide, fzf, el OSC `133;A` y las abbr se configuren antes del attach. Da
+  **resaltado de sintaxis en vivo** y **autosugerencias del historial** en texto
+  fantasma (como fish): se aceptan con →, `C-f` o Fin; Enter NO acepta el
+  fantasma. Las opciones `edit_abell=`, `edit_vbell=` y `edit_bell=` dejan la
+  campana audible/visual apagada. Los atajos se registran con `ble-bind` en el
+  hook `ATTACH`: Espacio y Enter expanden abbr, Tab (`_fzf_tab`) y Ctrl+R siguen
+  en fzf, y Ctrl+Backspace/Alt+Backspace borran la palabra anterior. Si el
+  paquete no está instalado, el bloque de `bind`/Readline sigue funcionando
+  igual, sin ble.sh. `PROMPT_COMMAND` (OSC `133;A` + zoxide) y los hooks
+  `PRECMD` de starship/direnv se encadenan sin duplicarse: ble.sh no emite OSC
+  propio y direnv se engancha a `blehook PRECMD` al detectar `BLE_VERSION`.
 - **Completado estilo Fish (fzf-tab-completion):** Tab abre una lista fzf
   navegable con flechas ↑/↓ y filtrable al escribir; hereda los colores de
   `FZF_DEFAULT_OPTS` (pywal) y no modifica `PROMPT_COMMAND`. El paquete
@@ -116,11 +134,14 @@ además se pasa ShellCheck a `install.sh` y a los scripts de `tests/`.
   contraseña al pulsar Tab.
 - **Abreviaciones estilo Fish (abbr):** `~/.bashrc` define `ABBR` con las 27
   abreviaciones originales de Fish (`ga`, `gc`, `gs`, `ll`, `download`…) y
-  `_expand_abbr`, conectada a Espacio y Enter con `bind -x`. Al escribir una
+  `_expand_abbr`, conectada a Espacio y Enter con `bind -x` (fallback sin
+  ble.sh) y con widgets `ble/widget/abbr-space` y `ble/widget/abbr-accept-line`
+  cuando ble.sh está activo. Al escribir una
   abreviatura en posición de comando (inicio o tras `;`, `&&`, `||`, `|`) y
   pulsar Espacio/Enter, se sustituye por el comando completo en la línea; fuera
   de esa posición no se toca. Solo `ls` sigue siendo alias real. No interfiere
-  con Tab (`_fzf_tab`), Ctrl+R, Ctrl+Backspace ni `PROMPT_COMMAND`.
+  con Tab (`_fzf_tab`), Ctrl+R, Ctrl+Backspace ni `PROMPT_COMMAND`: con un
+  fantasma a la vista, Espacio y Enter cancelan la sugerencia antes de expandir.
 - **Completado de pacman:** se instala en
   `~/.local/share/bash-completion/completions/pacman`. En modo fzf muestra cada
   flag con su descripción; en Readline nativo (si fzf-tab no está) imprime la

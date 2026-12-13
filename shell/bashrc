@@ -6,6 +6,14 @@
 # If not running interactively, don't do anything
 [[ $- != *i* ]] && return
 
+# ── ble.sh (blesh-git): autosugerencias del historial y resaltado de sintaxis ──
+# Se carga con --noattach para que starship, direnv, zoxide, fzf y las abbr se
+# configuren primero; ble-attach se ejecuta al final del fichero. Si no está
+# instalado, todo lo de abajo sigue funcionando con Readline nativo.
+if [[ -r /usr/share/blesh/ble.sh ]]; then
+    source /usr/share/blesh/ble.sh --noattach
+fi
+
 # ── Completados (equivalen a los de fish) ──
 [[ -r /usr/share/bash-completion/bash_completion ]] && . /usr/share/bash-completion/bash_completion
 
@@ -113,6 +121,77 @@ bind '"\C-x\C-z": accept-line'
 bind '"\C-m": "\C-x\C-b\C-x\C-z"'
 # <<< abbr-bind <<<
 
+# Con ble.sh los atajos se registran como widgets en el hook ATTACH: así no
+# dependen del keymap de Readline ni del orden de carga. Sin ble.sh manda el
+# bloque abbr-bind de arriba.
+if [[ ${BLE_VERSION-} ]]; then
+    # Mientras hay una sugerencia fantasma, ble deja el texto propuesto dentro
+    # de _ble_edit_str y marca el tramo [$_ble_edit_ind, $_ble_edit_mark). Hay
+    # que cancelarlo antes de leer el buffer, o Enter ejecutaría el fantasma.
+    _ble_abbr_cancel_ac() {
+        [[ $_ble_edit_mark_active == auto_complete ]] &&
+            ble/widget/auto_complete/cancel
+        return 0
+    }
+    # Espacio: expande la abbr (si procede) e inserta el espacio, tocando
+    # directamente el buffer de ble.sh (sin abrir un layout de comando).
+    function ble/widget/abbr-space {
+        _ble_abbr_cancel_ac
+        local READLINE_LINE=$_ble_edit_str READLINE_POINT=$_ble_edit_ind
+        _expand_abbr space
+        if [[ $READLINE_LINE != "$_ble_edit_str" ]]; then
+            ble-edit/content/reset-and-check-dirty "$READLINE_LINE"
+        fi
+        ((_ble_edit_ind=READLINE_POINT))
+    }
+    # Enter: expande y ejecuta con accept-line, que además respeta el salto de
+    # línea de los comandos incompletos (shopt cmdhist). El fantasma NO se
+    # acepta con Enter: se acepta con →, C-f o Fin, como en fish.
+    function ble/widget/abbr-accept-line {
+        _ble_abbr_cancel_ac
+        local READLINE_LINE=$_ble_edit_str READLINE_POINT=$_ble_edit_ind
+        _expand_abbr enter
+        if [[ $READLINE_LINE != "$_ble_edit_str" ]]; then
+            ble-edit/content/reset-and-check-dirty "$READLINE_LINE"
+        fi
+        ((_ble_edit_ind=READLINE_POINT))
+        ble/widget/accept-line
+    }
+
+    _ble_abbr_setup() {
+        # Sin campana audible ni visual: edit_abell/edit_vbell son los nombres
+        # que el usuario conoce (shims obsoletos) y mutan edit_bell, así que
+        # se vacían primero y edit_bell al final para fijar el estado.
+        bleopt edit_abell=
+        bleopt edit_vbell=
+        bleopt edit_bell=
+        # Texto fantasma a partir del historial: →/C-f/Fin lo aceptan.
+        bleopt complete_auto_complete=1
+
+        ble-bind -f 'SP'  'abbr-space'
+        ble-bind -f 'RET' 'abbr-accept-line'
+        ble-bind -f 'C-m' 'abbr-accept-line'
+        # Con la sugerencia fantasma a la vista el keymap activo es
+        # auto_complete: se cancela y se reenvía Espacio a abbr-space.
+        ble-bind -m auto_complete -f 'SP' 'auto_complete/cancel-default'
+
+        # Ctrl+R (fzf) y Tab (fzf-tab), explícitos por si acaso.
+        ble/is-function __fzf_history__ && ble-bind -x 'C-r' '__fzf_history__'
+        ble/is-function _fzf_tab && ble-bind -x 'TAB' '_fzf_tab'
+
+        # Ctrl+Backspace emite \x08 (C-h) en foot y terminales modernas, pero
+        # Alt+Backspace llega como ESC+DEL = M-C-? (no M-DEL). Ambos borran la
+        # palabra anterior, igual que el inputrc; C-BS/C-DEL son undo por
+        # defecto en ble.sh, así que se sobreescriben también.
+        ble-bind -f 'C-h'    'kill-backward-cword'
+        ble-bind -f 'M-C-?'  'kill-backward-cword'
+        ble-bind -f 'M-C-h'  'kill-backward-cword'
+        ble-bind -f 'M-DEL'  'kill-backward-cword'
+        return 0
+    }
+    blehook ATTACH!=_ble_abbr_setup
+fi
+
 # Sunshine: arranque manual del servicio (el autoarranque está deshabilitado).
 # Ni fish ni bash permiten abbr/alias con espacios ("sunshine start"), así que
 # sigue siendo una función; los demás subcomandos van al binario real.
@@ -137,3 +216,7 @@ export DATA_DIR="$HOME/.config/omniroute"
 
 # Punto de extensión equivalente al user-config.fish de Caelestia
 [[ -f ~/.config/caelestia/user-config.sh ]] && . ~/.config/caelestia/user-config.sh
+
+# ble.sh se adjunta al final: el PROMPT_COMMAND ya está encadenado (OSC 133;A
+# + direnv + zoxide) y starship ya está enganchado a blehook PRECMD.
+[[ ${BLE_VERSION-} ]] && ble-attach

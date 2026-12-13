@@ -142,8 +142,8 @@ install_deps() {
         socat
         jq
         libnotify
-        # Shell (completados + fzf; fzf-tab-completion-git viene de AUR y
-        # configure_shell() lo copia/parchea a ~/.local/share)
+        # Shell (completados + fzf; fzf-tab-completion-git y blesh-git vienen
+        # de AUR; configure_shell() copia/parchea el primero a ~/.local/share)
         bash-completion
         fzf
 
@@ -193,6 +193,9 @@ install_deps() {
         python-pywal16
         handy-bin
         fzf-tab-completion-git
+        # ble.sh: resaltado de sintaxis y sugerencias del historial en Bash
+        # (instala /usr/share/blesh/ble.sh, cargado por shell/bashrc)
+        blesh-git
     )
 
     info "  [pacman] Instalando paquetes oficiales..."

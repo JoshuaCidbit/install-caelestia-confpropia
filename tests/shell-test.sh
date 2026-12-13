@@ -237,6 +237,36 @@ chk "cmp -s ${FAKE}/.bashrc ${SRC_DIR}/shell/bashrc"    'bashrc == plantilla del
 abbr_count="$(sed -n '/^# >>> abbr-def >>>$/,/^# <<< abbr-def <<<$/p' "${FAKE}/.bashrc" | grep -cE '^[[:space:]]*\[[a-z]+]=' || true)"
 chk "[[ ${abbr_count} -eq 27 ]]"                       'bashrc: 27 abreviaciones'
 
+# ── ble.sh: carga, opciones, widgets y compatibilidad con lo anterior ──
+chk "grep -qF '/usr/share/blesh/ble.sh --noattach' ${FAKE}/.bashrc"  'bashrc: carga ble.sh --noattach'
+chk "grep -qF '[[ \$- != *i* ]] && return' ${FAKE}/.bashrc"          'bashrc: guarda interactiva antes de ble.sh'
+chk "[[ \$(grep -n 'ble.sh --noattach' ${FAKE}/.bashrc | cut -d: -f1) -lt \$(grep -n 'starship init bash' ${FAKE}/.bashrc | cut -d: -f1) ]]" \
+                                                                'bashrc: ble.sh antes de starship'
+chk "grep -qF '[[ \${BLE_VERSION-} ]] && ble-attach' ${FAKE}/.bashrc"  'bashrc: ble-attach al final'
+chk "[[ \$(grep -n 'ble-attach' ${FAKE}/.bashrc | tail -1 | cut -d: -f1) -gt \$(grep -n 'user-config.sh' ${FAKE}/.bashrc | cut -d: -f1) ]]" \
+                                                                'bashrc: ble-attach tras user-config'
+chk "grep -qF 'blehook ATTACH!=_ble_abbr_setup' ${FAKE}/.bashrc"      'bashrc: bindings ble en ATTACH'
+chk "grep -qF 'bleopt edit_abell=' ${FAKE}/.bashrc"                   'bashrc: edit_abell desactivado'
+chk "grep -qF 'bleopt edit_vbell=' ${FAKE}/.bashrc"                   'bashrc: edit_vbell desactivado'
+chk "grep -qF 'bleopt edit_bell=' ${FAKE}/.bashrc"                    'bashrc: edit_bell desactivado'
+chk "[[ \$(grep -n '^        bleopt edit_bell=' ${FAKE}/.bashrc | cut -d: -f1) -gt \$(grep -n '^        bleopt edit_abell=' ${FAKE}/.bashrc | cut -d: -f1) ]]" \
+                                                                'bashrc: edit_bell tras los shims'
+chk "grep -qF \"'SP'  'abbr-space'\" ${FAKE}/.bashrc"       'bashrc: Espacio -> widget abbr-space'
+chk "grep -qF \"'C-m' 'abbr-accept-line'\" ${FAKE}/.bashrc"  'bashrc: Enter -> widget abbr-accept-line'
+chk "grep -qF -e \"-m auto_complete -f 'SP'\" ${FAKE}/.bashrc"  'bashrc: Espacio cancela fantasma'
+chk "grep -qF '_ble_abbr_cancel_ac' ${FAKE}/.bashrc"         'bashrc: Enter cancela fantasma'
+chk "grep -qF -e \"-x 'C-r'\" ${FAKE}/.bashrc"                   'bashrc: Ctrl-R registrado en ble'
+chk "grep -qF -e \"-x 'TAB'\" ${FAKE}/.bashrc"                   'bashrc: Tab registrado en ble'
+chk "grep -qF -e \"-f 'C-h'\" ${FAKE}/.bashrc"                   'bashrc: Ctrl+Backspace en ble'
+chk "grep -qF 'kill-backward-cword' ${FAKE}/.bashrc"                  'bashrc: widget de borrar palabra'
+chk "grep -qF 'blesh-git' ${SRC_DIR}/install.sh"                      'install.sh: blesh-git en AUR'
+# El fallback sin ble.sh sigue intacto y los marcadores de abbr no se tocan.
+chk "grep -qF '_expand_abbr space' ${FAKE}/.bashrc && grep -qF 'bind -x' ${FAKE}/.bashrc" \
+                                                                'bashrc: fallback Readline de Espacio'
+chk "grep -qF '# >>> abbr-def >>>' ${FAKE}/.bashrc && grep -qF '# <<< abbr-def <<<' ${FAKE}/.bashrc" \
+                                                                'bashrc: marcadores abbr intactos'
+chk "bash -n ${FAKE}/.bashrc"                                        'bashrc: sintaxis válida con ble.sh'
+
 # Expansión real de READLINE_LINE/READLINE_POINT con las definiciones instaladas.
 abbr_def="$(sed -n '/^# >>> abbr-def >>>$/,/^# <<< abbr-def <<<$/p' "${FAKE}/.bashrc")"
 _abbr_case() { # esperado_linea esperado_point linea point [modo]
