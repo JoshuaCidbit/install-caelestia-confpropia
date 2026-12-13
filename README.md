@@ -131,7 +131,14 @@ además se pasa ShellCheck a `install.sh` y a los scripts de `tests/`.
   fantasma y las coincidencias usan `fg=12` y el seleccionado `fg=15,bold`, es
   decir índices 12/15 de la paleta ANSI que `~/.cache/wal/sequences` redefine en
   cada cambio de wallpaper. La sugerencia se distingue por color, sin bloques ni
-  bordes, y sigue a pywal en vivo.
+  bordes, y sigue a pywal en vivo. Además `syntax_error` se reduce a
+  `fg=203` (texto rojo): su valor por defecto `bg=203,fg=231` pintaba un bloque
+  rojo con letras blancas al teclear un comando aún incompleto, que se confundía
+  con una sugerencia. Las rutas de directorios (`filename_directory`) traen un
+  azul fijo chillón (`underline,fg=33`) y se pasan a `underline,fg=12`, el mismo
+  acento pywal del fantasma. `cd` (función de zoxide) traía el morado
+  `command_function=fg=99` y se iguala a `fg=green`, el color de `clear`, `find`
+  y el resto de comandos externos.
 - **Completado estilo Fish (fzf-tab-completion):** Tab abre una lista fzf
   navegable con flechas ↑/↓ y filtrable al escribir; hereda los colores de
   `FZF_DEFAULT_OPTS` (pywal) y no modifica `PROMPT_COMMAND`. El paquete
@@ -144,6 +151,25 @@ además se pasa ShellCheck a `install.sh` y a los scripts de `tests/`.
   flags de pacman conserven su descripción dentro de fzf, y usa `command ps` en
   la limpieza del coproc para que alias como `ps='sudo pacman -S'` no pidan
   contraseña al pulsar Tab.
+- **Opciones y descripciones de Fish para cualquier comando:** fish genera sus
+  completados desde las páginas man, así que en `grep -` o `rm -` ofrece las
+  flags cortas (`-r`, `-f`, `-i`…) y una descripción por cada opción;
+  bash-completion solo conoce las largas de `--help` y sin descripciones. El
+  instalador copia `shell/fish-completions.sh` a
+  `~/.config/caelestia/fish-completions.sh` y `~/.bashrc` lo carga desde el
+  bloque de fzf-tab. Al pulsar Tab consulta `fish -ic 'complete -C"$FISHCOMP_LINE"'`
+  (~23 ms) pasándole la línea por **variable de entorno**, nunca interpolada en
+  el código de fish, de modo que comillas, `$` y sustituciones de comando que
+  haya en `READLINE_LINE` no se evalúan al tabular, y añade esos candidatos al
+  `COMPREPLY` de fzf-tab, **conservando** el
+  completado original de bash (rutas, subcomandos, paquetes de pacman…). El
+  registro es dinámico: se envuelve el compspec del comando la primera vez que
+  se usa, sin lista fija ni coste de arranque, así que vale para cualquier
+  comando que se escriba. Las descripciones viajan con el separador `\002` que
+  ya entiende el parche de fzf-tab; la sonda de sintaxis de ble.sh
+  (`COMP_TYPE=9`) queda excluida para que no se cuele en el texto fantasma.
+  Ejemplo: `grep -` pasa de 47 opciones largas a 103 con `-E`, `-i`… y su
+  descripción; `rm -rf ` sigue listando las carpetas del directorio.
 - **Abreviaciones estilo Fish (abbr):** `~/.bashrc` define `ABBR` con las 27
   abreviaciones originales de Fish (`ga`, `gc`, `gs`, `ll`, `download`…) y
   `_expand_abbr`, conectada a Espacio y Enter con `bind -x` (fallback sin

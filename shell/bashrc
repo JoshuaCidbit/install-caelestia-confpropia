@@ -30,7 +30,10 @@ fi
 if [[ -r ~/.local/share/fzf-tab-completion/fzf-bash-completion.sh ]]; then
     export FZF_TMUX_HEIGHT="${FZF_TMUX_HEIGHT:-40%}"
     source ~/.local/share/fzf-tab-completion/fzf-bash-completion.sh
-    _fzf_tab() { FZF_TAB_COMPLETION=1 fzf_bash_completion; }
+    # Las opciones cortas y las descripciones de las páginas man de fish, para
+    # cualquier comando (registro dinámico en cada Tab). Define _fzf_tab.
+    [[ -r ~/.config/caelestia/fish-completions.sh ]] && . ~/.config/caelestia/fish-completions.sh
+    [[ $(type -t _fzf_tab) != function ]] && _fzf_tab() { FZF_TAB_COMPLETION=1 fzf_bash_completion; }
     bind -x '"\t": _fzf_tab'
 fi
 
@@ -174,11 +177,23 @@ if [[ ${BLE_VERSION-} ]]; then
         # deja SOLO color de texto, tomado de la paleta pywal viva (índice 12,
         # el azul de acento que `sequences` redefine con cada wallpaper), para
         # distinguir la sugerencia sin bloques ni bordes feos.
+        # El face syntax_error por defecto es bg=203,fg=231: un bloque rojo
+        # con letras blancas que al teclear parece una "sugerencia" errónea.
+        # Se reduce a texto rojo (índice 203 de pywal), sin fondo.
+        ble-face syntax_error=fg=203
         ble-face auto_complete=fg=12
         ble-face menu_complete_match=fg=12
         ble-face menu_complete_selected=fg=15,bold
         ble-face cmdinfo_cd_cdpath=fg=12
         ble-face menu_filter_input=fg=12
+        # Las rutas de directorios traen un azul chillón fijo
+        # (filename_directory=underline,fg=33); se usa el mismo índice 12 de
+        # pywal que el fantasma, conservando el subrayado.
+        ble-face filename_directory=underline,fg=12
+        # zoxide redefine cd como función, y command_function=fg=99 lo pintaba
+        # morado. Los comandos normales (clear, find, grep...) usan
+        # command_file=fg=green; se iguala para que cd no destaque.
+        ble-face command_function=fg=green
 
         ble-bind -f 'SP'  'abbr-space'
         ble-bind -f 'RET' 'abbr-accept-line'

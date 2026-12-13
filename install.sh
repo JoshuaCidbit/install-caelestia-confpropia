@@ -403,13 +403,14 @@ instalar_fzf_tab() {
 }
 
 configure_shell() {
-    info "Configurando bash como shell (bashrc, profile, inputrc, completados de pacman/fzf-tab, foot.ini y chsh)..."
+    info "Configurando bash como shell (bashrc, profile, inputrc, completados de pacman/fzf-tab/fish, foot.ini y chsh)..."
 
     local plantillas="${SCRIPT_DIR}/shell"
     local rc="${REAL_HOME}/.bashrc"
     local profile="${REAL_HOME}/.bash_profile"
     local inputrc="${REAL_HOME}/.inputrc"
     local user_conf="${REAL_HOME}/.config/caelestia/user-config.sh"
+    local fish_comp="${REAL_HOME}/.config/caelestia/fish-completions.sh"
     local pac_completion="${REAL_HOME}/.local/share/bash-completion/completions/pacman"
     local fzf_tab="${REAL_HOME}/.local/share/fzf-tab-completion/fzf-bash-completion.sh"
     local foot_ini="${CONFIG_DIR}/foot/foot.ini"
@@ -421,7 +422,7 @@ configure_shell() {
     [[ -f "${pac_completion}" ]] && cp -a "${pac_completion}" "${pac_completion}.bak-install"
     [[ -f "${fzf_tab}" ]] && cp -a "${fzf_tab}" "${fzf_tab}.bak-install"
 
-    for par in "bashrc:${rc}" "bash_profile:${profile}" "inputrc:${inputrc}" "pacman-completion:${pac_completion}" "user-config.sh:${user_conf}"; do
+    for par in "bashrc:${rc}" "bash_profile:${profile}" "inputrc:${inputrc}" "pacman-completion:${pac_completion}" "user-config.sh:${user_conf}" "fish-completions.sh:${fish_comp}"; do
         local origen="${plantillas}/${par%%:*}" destino="${par#*:}"
         if [[ ! -f "${origen}" ]]; then
             warn "  Falta la plantilla ${origen}, saltando."
