@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  install.sh — Hyprland / Caelestia + dotfiles personales
+#  install.sh — Hyprland / Lucid + dotfiles personales
 #  Compatible con: Arch / CachyOS / Manjaro
 #
 #  Qué hace este script, en orden:
 #    1. Verifica distro y herramientas necesarias (git, curl, yay/paru)
 #    2. Instala dependencias del sistema (pacman + AUR)
-#    3. Instala Caelestia vía AUR (caelestia-cli) + `caelestia install`
-#    4. Aplica dotfiles personales encima de Caelestia con rsync
-#    5. Configura layout de teclado y sensibilidad en hypr/modules/input.lua
-#    6. Configura dictado por voz (Handy): prompt, hook, vocabulario y atajos
-#    7. Crea ~/Pictures/wallpapers/1080p para evitar errores de wal
-#    8. Habilita servicios del sistema (sddm, bluetooth, NetworkManager, ufw)
-#    9. Configura la sincronización automática de SDDM (wallpaper + colores)
+#    3. Instala Lucid (shell de Quickshell) con su instalador oficial
+#    4. Aplica dotfiles personales encima de Lucid con rsync
+#    5. Aplica el preset OLED de Lucid (sin dock/widgets/iconos)
+#    6. Configura layout de teclado y sensibilidad en hypr/modules/input.lua
+#    7. Configura dictado por voz (Handy): prompt, hook, vocabulario y atajos
+#    8. Crea ~/Pictures/wallpapers/1080p para evitar errores de wal
+#    9. Habilita servicios del sistema (sddm, bluetooth, NetworkManager, ufw)
+#   10. Configura la sincronización automática de SDDM (wallpaper + colores)
 #
 #  Uso:
 #    chmod +x install.sh && ./install.sh
@@ -108,15 +109,6 @@ resolve_real_user() {
     ok "Usuario real detectado: ${REAL_USER}"
 }
 
-check_caelestia() {
-    info "Verificando Caelestia..."
-    if command -v caelestia &>/dev/null; then
-        ok "Caelestia detectado: $(command -v caelestia)"
-    else
-        die "Caelestia no está instalado (requisito previo).\n  Instalalo con:\n    ${AUR_HELPER:-yay} -S caelestia-cli\n    caelestia install\n  Luego vuelve a ejecutar este script."
-    fi
-}
-
 # ── 1. Dependencias del sistema ───────────────────────────────────────────────
 install_deps() {
     info "Instalando dependencias del sistema..."
@@ -205,7 +197,6 @@ install_deps() {
     local aur_pkgs=(
         awww
         mpvpaper
-        polkit-gnome
         cliphist
         bibata-cursor-theme
         grimblast-git
@@ -223,11 +214,11 @@ install_deps() {
     ok "Dependencias instaladas."
 }
 
-# ── 2. Caelestia ─────────────────────────────────────────────────────────────
-# Instala Caelestia desde el paquete estable de AUR (caelestia-cli, ya no hace
-# falta la version -git) y ejecuta `caelestia install`. Luego verifica quickshell:
-# Caelestia puede instalarlo desde su repo propio (p.ej. nocatalia), en cuyo caso
-# se elimina y se instala el quickshell oficial.
+# ── 2. Lucid ─────────────────────────────────────────────────────────────────
+# Instala Lucid con su instalador oficial. Los dotfiles personales van después y
+# mandan: --no-hypr preserva este árbol de Hyprland, --no-look evita que Lucid
+# pise kitty/starship/fastfetch/VSCode y --no-sddm deja el login a cargo de la
+# sección SDDM de este script. La capa de temas (paleta + apps) sí se instala.
 
 configure_quickshell() {
     info "Verificando quickshell (versión oficial)..."
@@ -235,7 +226,7 @@ configure_quickshell() {
     if pacman -Q quickshell &>/dev/null; then
         ok "  quickshell ya está instalado."
 
-        # Caelestia suele instalar quickshell desde su repo propio (p.ej. nocatalia).
+        # Un quickshell de un repo no oficial (un fork con otro nombre) se cambia por el de Arch.
         local qs_repo="core"
         local installer_file="/var/lib/pacman/local/quickshell/INSTALLER"
         if [[ -f "${installer_file}" ]]; then
@@ -244,7 +235,7 @@ configure_quickshell() {
 
         local qs_repo_clean="${qs_repo,,}"
         if [[ "${qs_repo_clean}" != "core" && "${qs_repo_clean}" != "extra" && "${qs_repo_clean}" != "multilib" ]]; then
-            warn "  quickshell proviene del repo '${qs_repo}' (instalación de Caelestia probable)."
+            warn "  quickshell proviene de un repo no oficial ('${qs_repo}')."
             info "  Eliminando quickshell de '${qs_repo}' e instalando la versión oficial..."
             sudo pacman -Rns --noconfirm quickshell
             sudo pacman -S --needed --noconfirm quickshell
@@ -257,21 +248,61 @@ configure_quickshell() {
     fi
 }
 
-configure_caelestia() {
-    info "Instalando Caelestia..."
+LUCID_REPO="${LUCID_REPO:-https://github.com/Sn3akyy1/lucid.git}"
 
-    if ! command -v caelestia &>/dev/null; then
-        info "  [${AUR_HELPER}] Instalando Caelestia (caelestia-cli)..."
-        "${AUR_HELPER}" -S --needed --noconfirm caelestia-cli
-        ok "  Caelestia CLI instalado."
-    fi
+configure_lucid() {
+    info "Instalando Lucid..."
 
-    info "  Ejecutando 'caelestia install'..."
-    caelestia install
+    local tmp
+    tmp="$(mktemp -d /tmp/lucid-install-XXXXXX)"
+    info "  Clonando ${LUCID_REPO}..."
+    git clone --depth=1 "${LUCID_REPO}" "${tmp}/lucid"
+    info "  Ejecutando el instalador de Lucid..."
+    "${tmp}/lucid/install.sh" --terminal -y \
+        --no-hypr --no-look --no-apps --no-wallpapers --no-sddm
+    rm -rf "${tmp}"
 
-    ok "  Caelestia instalado correctamente."
+    ok "  Lucid instalado correctamente."
 
     configure_quickshell
+    apply_lucid_preset
+}
+
+# Preset OLED: píldoras con auto-hide, sin dock, escritorio vacío. Idempotente:
+# el instalador siembra prefs.json/widgets.json y aquí sólo se fijan esas claves.
+apply_lucid_preset() {
+    info "Aplicando preset OLED (sin dock, sin widgets, sin iconos)..."
+
+    local prefs="${CONFIG_DIR:-${HOME}/.config}/quickshell/lucidprefs/prefs.json"
+    local widgets="${CONFIG_DIR:-${HOME}/.config}/quickshell/lucidwidgets/widgets.json"
+    if [[ ! -f "$prefs" ]]; then
+        warn "  No se encontró ${prefs}; omitiendo preset."
+        return 0
+    fi
+
+    python3 - "$prefs" "$widgets" <<'PY'
+import json, sys
+from pathlib import Path
+
+prefs_path, widgets_path = Path(sys.argv[1]), Path(sys.argv[2])
+prefs = json.loads(prefs_path.read_text())
+prefs.update({
+    "barEnabled": True,
+    "barAutoHide": True,
+    "barHoverOpen": True,
+    "dockEnabled": False,
+    "widgetsEnabled": False,
+    "desktopIcons": False,
+})
+prefs_path.write_text(json.dumps(prefs, indent=4, ensure_ascii=False) + "\n")
+
+if widgets_path.is_file():
+    w = json.loads(widgets_path.read_text())
+    w["instances"] = []
+    widgets_path.write_text(json.dumps(w, indent=2, ensure_ascii=False) + "\n")
+PY
+
+    ok "  Preset OLED aplicado."
 }
 
 # ── 3. Dotfiles personales ────────────────────────────────────────────────────
@@ -898,7 +929,7 @@ print_summary() {
     local aur_label="${AUR_HELPER:-yay/paru}"
     echo ""
     echo -e "${BOLD}${CYAN}╔══════════════════════════════════════════════╗${RESET}"
-    echo -e "${BOLD}${CYAN}║     Hyprland · Caelestia · Dotfiles          ║${RESET}"
+    echo -e "${BOLD}${CYAN}║     Hyprland · Lucid · Dotfiles              ║${RESET}"
     echo -e "${BOLD}${CYAN}║     Instalador personal — CachyOS / Arch     ║${RESET}"
     echo -e "${BOLD}${CYAN}╚══════════════════════════════════════════════╝${RESET}"
     echo ""
@@ -908,17 +939,17 @@ print_summary() {
     echo ""
     echo "  Pasos que se ejecutarán:"
     echo "    1. Instalar dependencias (pacman + ${aur_label})"
-    echo "    2. Instalar Caelestia (caelestia-cli + caelestia install, luego quickshell oficial)"
+    echo "    2. Instalar Lucid (instalador oficial) y verificar quickshell"
     echo "    3. Aplicar dotfiles personales (reemplazo total, conservando symlinks)"
-    echo "    4. Configurar layout de teclado y sensibilidad del mouse"
+    echo "    4. Aplicar el preset OLED de Lucid (sin dock, widgets ni iconos)"
+    echo "    5. Configurar layout de teclado y sensibilidad del mouse"
     echo "    5. Configurar dictado por voz (Handy + prompt, hook y atajos)"
     echo "    6. Crear ~/Pictures/wallpapers/1080p"
     echo "    7. Habilitar/(re)iniciar servicios del sistema"
     echo "    8. Configurar sincronización automática SDDM (wallpaper + colores)"
     echo ""
     echo -e "${YELLOW}  AVISO: Se instalarán paquetes y se modificará ~/.config${RESET}"
-    echo -e "${YELLOW}  RECUERDA: Tener Caelestia instalado (caelestia-cli + caelestia install)${RESET}"
-    echo -e "  yay -S caelestia-cli y despues caelestia install"
+    echo -e "  Lucid se instala desde ${LUCID_REPO}"
     echo ""
 }
 
@@ -934,7 +965,7 @@ print_done() {
     echo -e "  ${BOLD}1. Inicializar pywal${RESET} (genera colores y symlinks en ~/.cache/wal/):"
     echo "     wal -i ~/Pictures/wallpapers/1080p/<tu-imagen>"
     echo ""
-    echo -e "  ${BOLD}2. Agregar wallpapers${RESET} para el launcher de Caelestia:"
+    echo -e "  ${BOLD}2. Agregar wallpapers${RESET} para el selector de Lucid (SUPER + B):"
     echo "     ~/Pictures/wallpapers/1080p/"
     echo ""
     echo -e "  ${BOLD}3. Terminar de configurar el dictado (Handy)${RESET}:"
@@ -969,8 +1000,6 @@ main() {
         exit 0
     fi
 
-    check_caelestia
-
     print_summary
     ask "¿Deseas continuar con la instalación?" || { info "Instalación cancelada."; exit 0; }
     echo ""
@@ -978,7 +1007,7 @@ main() {
     check_script_deps
 
     install_deps
-    configure_caelestia
+    configure_lucid
     apply_dotfiles
     configure_input
     configure_dictation

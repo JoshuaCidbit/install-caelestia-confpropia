@@ -1,13 +1,8 @@
 # install-caelestia-confpropia
 
-Script de instalación de la configuración personal de Hyprland + Caelestia para Arch / CachyOS / Manjaro.
+Script de instalación de la configuración personal de Hyprland + Lucid para Arch / CachyOS / Manjaro.
 
 ## Requisitos previos
-- **Caelestia** (requisito previo que el script verifica):
-  ```bash
-  yay -S caelestia-cli
-  caelestia install
-  ```
 - AUR helper (`yay` o `paru`)
 - `pacman` (Arch / CachyOS / Manjaro)
 - No ejecutar el script directamente como root (pide sudo cuando hace falta)
@@ -15,8 +10,8 @@ Script de instalación de la configuración personal de Hyprland + Caelestia par
 ## Qué hace el script
 1. Verifica distro y herramientas necesarias (git, curl, yay/paru).
 2. Instala dependencias del sistema (pacman + AUR; incluye `python-pywal16` y `handy-bin`).
-3. Verifica/instala Caelestia (`caelestia-cli` desde AUR) y ejecuta `caelestia install`.
-4. Verifica quickshell: si `caelestia install` instaló el de nocatalia, lo elimina e instala el oficial.
+3. Instala Lucid con su instalador oficial (`--no-hypr --no-look --no-apps --no-wallpapers --no-sddm`): la capa de temas sí, el resto lo pone este script.
+4. Verifica quickshell: si Lucid encontró un fork no oficial, lo cambia por el de Arch.
 5. Aplica dotfiles personales (clona el repo, respalda y rsync).
 6. Configura layout de teclado y sensibilidad del mouse.
 7. Configura el dictado por voz (Handy): prompt de limpieza, hook de saneado, vocabulario ASR y atajos.

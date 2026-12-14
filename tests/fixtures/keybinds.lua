@@ -11,40 +11,40 @@ local function resize_active(dx, dy)
 end
 
 -- Launcher
-hl.bind("SUPER + SUPER_L", hl.dsp.global("caelestia:launcher"), { release = true })
+hl.bind("SUPER + SUPER_L", hl.dsp.exec_cmd("qs ipc call launcher toggle"), { release = true })
 
 -- Misc
-hl.bind(vars.kbSession, hl.dsp.global("caelestia:session"))
-hl.bind(vars.kbShowSidebar, hl.dsp.global("caelestia:sidebar"))
-hl.bind(vars.kbClearNotifs, hl.dsp.global("caelestia:clearNotifs"), { locked = true })
-hl.bind(vars.kbShowPanels, hl.dsp.global("caelestia:showall"))
-hl.bind(vars.kbLock, hl.dsp.global("caelestia:lock"))
+hl.bind(vars.kbSession, hl.dsp.exec_cmd("qs ipc call session toggle"))
+hl.bind(vars.kbShowSidebar, hl.dsp.exec_cmd("qs ipc call controlcentre toggle"))
+hl.bind(vars.kbClearNotifs, hl.dsp.exec_cmd("qs ipc call notifs clear"), { locked = true })
+hl.bind(vars.kbShowPanels, hl.dsp.exec_cmd("qs ipc call controlcentre toggle"))
+hl.bind(vars.kbLock, hl.dsp.exec_cmd("qs ipc call lock lock"))
 
 -- Restore lock
 hl.bind(vars.kbRestoreLock, function()
-    hl.dispatch(hl.dsp.exec_cmd("caelestia shell -d"))
-    hl.dispatch(hl.dsp.global("caelestia:lock"))
+    hl.dispatch(hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/lucid/launch-shell.sh -d"))
+    hl.dispatch(hl.dsp.exec_cmd("qs ipc call lock lock"))
 end)
 
 -- Brightness
-hl.bind("XF86MonBrightnessUp", hl.dsp.global("caelestia:brightnessUp"), { locked = true })
-hl.bind("XF86MonBrightnessDown", hl.dsp.global("caelestia:brightnessDown"), { locked = true })
+hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"), { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"), { locked = true, repeating = true })
 
 -- Media
-hl.bind("CTRL + SUPER + Space", hl.dsp.global("caelestia:mediaToggle"), { locked = true })
-hl.bind("XF86AudioPlay", hl.dsp.global("caelestia:mediaToggle"), { locked = true })
-hl.bind("XF86AudioPause", hl.dsp.global("caelestia:mediaToggle"), { locked = true })
-hl.bind("CTRL + SUPER + Equal", hl.dsp.global("caelestia:mediaNext"), { locked = true })
-hl.bind("XF86AudioNext", hl.dsp.global("caelestia:mediaNext"), { locked = true })
-hl.bind("CTRL + SUPER + Minus", hl.dsp.global("caelestia:mediaPrev"), { locked = true })
-hl.bind("XF86AudioPrev", hl.dsp.global("caelestia:mediaPrev"), { locked = true })
-hl.bind("XF86AudioStop", hl.dsp.global("caelestia:mediaStop"), { locked = true })
+hl.bind("CTRL + SUPER + Space", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+hl.bind("CTRL + SUPER + Equal", hl.dsp.exec_cmd("playerctl next"), { locked = true })
+hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true })
+hl.bind("CTRL + SUPER + Minus", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
+hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
+hl.bind("XF86AudioStop", hl.dsp.exec_cmd("playerctl stop"), { locked = true })
 
 -- Kill/restart
-hl.bind("CTRL + SUPER + SHIFT + R", hl.dsp.exec_cmd("qs -c caelestia kill"), { release = true })
+hl.bind("CTRL + SUPER + SHIFT + R", hl.dsp.exec_cmd("qs kill -p " .. os.getenv("HOME") .. "/.config/quickshell"), { release = true })
 hl.bind(
     "CTRL + SUPER + ALT + R",
-    hl.dsp.exec_cmd("qs -c caelestia kill; sleep .1; caelestia shell -d"),
+    hl.dsp.exec_cmd("qs kill -p " .. os.getenv("HOME") .. "/.config/quickshell; sleep .1; " .. os.getenv("HOME") .. "/.config/lucid/launch-shell.sh -d"),
     { release = true }
 )
 
@@ -141,11 +141,11 @@ hl.bind(vars.kbCloseWindow, hl.dsp.window.close())
 hl.bind(vars.kbKillWindow, hl.dsp.window.kill())
 
 -- Special workspace toggles
-hl.bind(vars.kbSpecialWs, hl.dsp.exec_cmd("caelestia toggle specialws"))
-hl.bind(vars.kbSystemMonitorWs, hl.dsp.exec_cmd("caelestia toggle sysmon"))
-hl.bind(vars.kbMusicWs, hl.dsp.exec_cmd("caelestia toggle music"))
-hl.bind(vars.kbCommunicationWs, hl.dsp.exec_cmd("caelestia toggle communication"))
-hl.bind(vars.kbTodoWs, hl.dsp.exec_cmd("caelestia toggle todo"))
+hl.bind(vars.kbSpecialWs, hl.dsp.exec_cmd("hyprctl dispatch togglespecialworkspace special"))
+hl.bind(vars.kbSystemMonitorWs, hl.dsp.exec_cmd("hyprctl dispatch togglespecialworkspace sysmon"))
+hl.bind(vars.kbMusicWs, hl.dsp.exec_cmd("hyprctl dispatch togglespecialworkspace music"))
+hl.bind(vars.kbCommunicationWs, hl.dsp.exec_cmd("hyprctl dispatch togglespecialworkspace communication"))
+hl.bind(vars.kbTodoWs, hl.dsp.exec_cmd("hyprctl dispatch togglespecialworkspace todo"))
 
 -- Apps
 hl.bind(vars.kbTerminal, hl.dsp.exec_cmd(vars.terminal))
@@ -157,17 +157,16 @@ hl.bind("CTRL + ALT + V", hl.dsp.exec_cmd(vars.audioSettings))
 hl.bind(vars.kbYoutube, hl.dsp.exec_cmd(vars.youtube))
 
 -- Utilities
-hl.bind("Print", hl.dsp.exec_cmd("caelestia screenshot"), { locked = true })
-hl.bind("SUPER + SHIFT + S", hl.dsp.global("caelestia:screenshotFreeze"))
-hl.bind("SUPER + SHIFT + ALT + S", hl.dsp.global("caelestia:screenshot"))
-hl.bind("SUPER + ALT + R", hl.dsp.exec_cmd("caelestia record -s"))
-hl.bind("CTRL + ALT + R", hl.dsp.exec_cmd("caelestia record"))
-hl.bind("SUPER + SHIFT + ALT + R", hl.dsp.exec_cmd("caelestia record -r"))
+hl.bind("Print", hl.dsp.exec_cmd("qs ipc call snap toggle"), { locked = true })
+hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("qs ipc call snap toggle"), { locked = true })
+hl.bind("SUPER + SHIFT + ALT + S", hl.dsp.exec_cmd("qs ipc call screenshot full"), { locked = true })
+hl.bind("SUPER + ALT + R", hl.dsp.exec_cmd("qs ipc call recorder start"), { locked = true })
+hl.bind("CTRL + ALT + R", hl.dsp.exec_cmd("qs ipc call recorder toggle"), { locked = true })
+hl.bind("SUPER + SHIFT + ALT + R", hl.dsp.exec_cmd("qs ipc call snap video"), { locked = true })
 hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("hyprpicker -a"))
 hl.bind(vars.kbGameMode, hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/gamemode.sh"))
 
--- Dictation (micrófono -> whisper.cpp -> portapapeles + Ctrl+V)
-hl.bind("SUPER + SHIFT + D", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/dictado"))
+-- Dictation (Handy): limpio por OpenRouter / crudo (local)
 
 -- Volume
 hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true })
@@ -193,9 +192,9 @@ hl.bind(
 hl.bind("SUPER + SHIFT + L", hl.dsp.exec_cmd(vars.sleepGestureCmd), { locked = true })
 
 -- Clipboard and emoji picker
-hl.bind("SUPER + V", hl.dsp.exec_cmd("pkill fuzzel || caelestia clipboard"))
-hl.bind("SUPER + ALT + V", hl.dsp.exec_cmd("pkill fuzzel || caelestia clipboard -d"))
-hl.bind("SUPER + Period", hl.dsp.exec_cmd("pkill fuzzel || caelestia emoji -p"))
+hl.bind("SUPER + V", hl.dsp.exec_cmd("qs ipc call launcher clipboard"))
+hl.bind("SUPER + ALT + V", hl.dsp.exec_cmd("qs ipc call launcher clipboard"))
+hl.bind("SUPER + Period", hl.dsp.exec_cmd("qs ipc call moji toggle"))
 
 
 -- Testing
