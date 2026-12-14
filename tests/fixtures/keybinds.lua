@@ -1,5 +1,7 @@
 local vars = require("variables")
 local fn   = require("hyprland.functions")
+local specials = require("hyprland.specials")
+local ws = require("hyprland.workspaces")
 
 local function resize_active(dx, dy)
     return function()
@@ -62,8 +64,8 @@ end
 -- Go to workspace -1/+1
 hl.bind("SUPER + mouse_down", hl.dsp.focus({ workspace = "-1" }))
 hl.bind("SUPER + mouse_up", hl.dsp.focus({ workspace = "+1" }))
-hl.bind(vars.kbPrevWs, hl.dsp.focus({ workspace = "e-1" }), { repeating = true })
-hl.bind(vars.kbNextWs, hl.dsp.focus({ workspace = "e+1" }), { repeating = true })
+hl.bind(vars.kbPrevWs, ws.prev(), { repeating = true })
+hl.bind(vars.kbNextWs, ws.next(), { repeating = true })
 hl.bind("SUPER + Page_Up", hl.dsp.focus({ workspace = "-1" }), { repeating = true })
 hl.bind("SUPER + Page_Down", hl.dsp.focus({ workspace = "+1" }), { repeating = true })
 
@@ -141,11 +143,11 @@ hl.bind(vars.kbCloseWindow, hl.dsp.window.close())
 hl.bind(vars.kbKillWindow, hl.dsp.window.kill())
 
 -- Special workspace toggles
-hl.bind(vars.kbSpecialWs, hl.dsp.exec_cmd("hyprctl dispatch togglespecialworkspace special"))
-hl.bind(vars.kbSystemMonitorWs, hl.dsp.exec_cmd("hyprctl dispatch togglespecialworkspace sysmon"))
-hl.bind(vars.kbMusicWs, hl.dsp.exec_cmd("hyprctl dispatch togglespecialworkspace music"))
-hl.bind(vars.kbCommunicationWs, hl.dsp.exec_cmd("hyprctl dispatch togglespecialworkspace communication"))
-hl.bind(vars.kbTodoWs, hl.dsp.exec_cmd("hyprctl dispatch togglespecialworkspace todo"))
+hl.bind(vars.kbSpecialWs, specials.toggle("special"))
+hl.bind(vars.kbSystemMonitorWs, specials.toggle("sysmon"))
+hl.bind(vars.kbMusicWs, specials.toggle("music"))
+hl.bind(vars.kbCommunicationWs, specials.toggle("communication"))
+hl.bind(vars.kbTodoWs, specials.toggle("todo"))
 
 -- Apps
 hl.bind(vars.kbTerminal, hl.dsp.exec_cmd(vars.terminal))

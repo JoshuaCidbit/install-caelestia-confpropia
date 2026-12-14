@@ -293,6 +293,11 @@ prefs.update({
     "dockEnabled": False,
     "widgetsEnabled": False,
     "desktopIcons": False,
+    # Puntero blanco (Bibata-Modern-Ice) en vez del cursor de Lucid recoloreado
+    # con la paleta del wallpaper. Es el mecanismo oficial: Settings > Environment
+    # > "Use legacy cursor theme" + envCursorTheme.
+    "envLegacyCursor": True,
+    "envCursorTheme": "Bibata-Modern-Ice",
 })
 prefs_path.write_text(json.dumps(prefs, indent=4, ensure_ascii=False) + "\n")
 
@@ -943,10 +948,10 @@ print_summary() {
     echo "    3. Aplicar dotfiles personales (reemplazo total, conservando symlinks)"
     echo "    4. Aplicar el preset OLED de Lucid (sin dock, widgets ni iconos)"
     echo "    5. Configurar layout de teclado y sensibilidad del mouse"
-    echo "    5. Configurar dictado por voz (Handy + prompt, hook y atajos)"
-    echo "    6. Crear ~/Pictures/wallpapers/1080p"
-    echo "    7. Habilitar/(re)iniciar servicios del sistema"
-    echo "    8. Configurar sincronización automática SDDM (wallpaper + colores)"
+    echo "    6. Configurar dictado por voz (Handy + prompt, hook y atajos)"
+    echo "    7. Crear ~/Pictures/wallpapers/1080p"
+    echo "    8. Habilitar/(re)iniciar servicios del sistema"
+    echo "    9. Configurar sincronización automática SDDM (wallpaper + colores)"
     echo ""
     echo -e "${YELLOW}  AVISO: Se instalarán paquetes y se modificará ~/.config${RESET}"
     echo -e "  Lucid se instala desde ${LUCID_REPO}"
