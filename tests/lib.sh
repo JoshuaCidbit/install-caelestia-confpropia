@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Utilidades compartidas por las pruebas de configure_dictation().
+#
 # Idea: se hace `source` de install.sh con `main "$@"` neutralizado, se
 # sustituyen los comandos que tocan el sistema real (pacman, lspci, pkill…)
 # por stubs y se apunta REAL_HOME a un directorio temporal. Así las pruebas
@@ -14,6 +16,7 @@ FAKE_HANDY_DIR=".local/share/com.pais.handy"
 
 die() { echo "ABORTA: $*" >&2; exit 1; }
 
+# Carga install.sh sin ejecutar main().
 cargar_installer() {
     mkdir -p "${WORK_ROOT}"
     local copia="${WORK_ROOT}/installer-sourceable.sh"
@@ -26,6 +29,7 @@ cargar_installer() {
     SCRIPT_DIR="${SRC_DIR}"
 }
 
+# Stubs de todo lo que tocaría el sistema real.
 # `pacman -Q` siempre éxito => nunca pide instalar paquetes (ni sudo).
 instalar_stubs() {
     ask()     { return 0; }

@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
+# Ejecuta todas las pruebas del directorio tests/.
+#
 #   ./tests/run-tests.sh          # todas excepto las que necesitan GUI
 #   ./tests/run-tests.sh --todo   # incluye autoarranque (lanza Handy real)
+#
 # Requisitos: bash, python3 (y, para el lint, shellcheck).
 set -Euo pipefail
 
