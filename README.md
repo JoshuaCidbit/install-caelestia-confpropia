@@ -28,10 +28,11 @@ Script de instalación de la configuración personal de Hyprland + Caelestia par
    historial en texto fantasma que se aceptan con → / `C-f` / Fin. `inputrc`
    iguala el autocompletado y el borrado de palabras de Fish vía Readline
    (incluye `bell-style none`, sin pitido); además instala un completado
-   enriquecido de pacman y `fzf-tab-completion` (Tab navega/filtra con flechas
-   como en Fish, muestra las descripciones de pacman y hereda los colores de
-   `FZF_DEFAULT_OPTS` de pywal; no toca `PROMPT_COMMAND`). El paquete
-   `fzf-tab-completion-git` se instala desde AUR y el parche local de 3 líneas
+   enriquecido de pacman y `fzf-tab-completion` (Tab abre la lista fzf: filtra
+   al escribir y navega con ↑/↓, Tab y Shift+Tab; muestra las descripciones de
+   pacman y hereda los colores de `FZF_DEFAULT_OPTS` de pywal; no toca
+   `PROMPT_COMMAND`). El paquete
+   `fzf-tab-completion-git` se instala desde AUR y el parche local de 4 líneas
    (`shell/fzf-tab-completion.patch`) se aplica en tiempo de instalación; el
    script de terceros no se versiona en el repo.
 7. Configura layout de teclado y sensibilidad del mouse.
@@ -140,17 +141,19 @@ además se pasa ShellCheck a `install.sh` y a los scripts de `tests/`.
   `command_function=fg=99` y se iguala a `fg=green`, el color de `clear`, `find`
   y el resto de comandos externos.
 - **Completado estilo Fish (fzf-tab-completion):** Tab abre una lista fzf
-  navegable con flechas ↑/↓ y filtrable al escribir; hereda los colores de
+  filtrable al escribir: ↑/↓, Tab (baja) y Shift+Tab (sube) recorren las
+  opciones, Enter acepta; hereda los colores de
   `FZF_DEFAULT_OPTS` (pywal) y no modifica `PROMPT_COMMAND`. El paquete
   `fzf-tab-completion-git` (AUR) instala el script en el sistema; el instalador
   lo copia a `~/.local/share/fzf-tab-completion/fzf-bash-completion.sh` (de ahí
   lo carga `~/.bashrc`, ~1 ms) y, si el paquete no está, lo descarga del upstream
   fijado por commit. **No se versiona el script de terceros**: sólo se guarda
-  `shell/fzf-tab-completion.patch` (3 líneas) y se aplica en tiempo de
-  instalación. El parche añade un 4º campo `flag\x02descripción` para que las
-  flags de pacman conserven su descripción dentro de fzf, y usa `command ps` en
-  la limpieza del coproc para que alias como `ps='sudo pacman -S'` no pidan
-  contraseña al pulsar Tab.
+  `shell/fzf-tab-completion.patch` (4 líneas) y se aplica en tiempo de
+  instalación: añade un 4º campo `flag\x02descripción` para que las flags de
+  pacman conserven su descripción dentro de fzf, enlaza `tab:down,btab:up`
+  para navegar con Tab/Shift+Tab (las flechas las da fzf por defecto) y usa
+  `command ps` en la limpieza del coproc para que alias como
+  `ps='sudo pacman -S'` no pidan contraseña al pulsar Tab.
 - **Opciones y descripciones de Fish para cualquier comando:** fish genera sus
   completados desde las páginas man, así que en `grep -` o `rm -` ofrece las
   flags cortas (`-r`, `-f`, `-i`…) y una descripción por cada opción;

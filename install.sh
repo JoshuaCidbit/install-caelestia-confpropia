@@ -209,7 +209,7 @@ install_deps() {
 
 # ── 2. Caelestia ──
 # Instala Caelestia desde el paquete estable de AUR (caelestia-cli, ya no hace
-# falta la version -git) y ejecuta `caelestia install`. Luego verifica quickshell:
+# falta la versión -git) y ejecuta `caelestia install`. Luego verifica quickshell:
 # Caelestia puede instalarlo desde su repo propio (p.ej. nocatalia), en cuyo caso
 # se elimina y se instala el quickshell oficial.
 
@@ -365,7 +365,7 @@ FZF_TAB_URL="${FZF_TAB_URL:-https://raw.githubusercontent.com/lincheney/fzf-tab-
 
 # Copia el script de fzf-tab-completion a ~/.local/share (el ~/.bashrc lo
 # sourcea desde ahí) y le aplica el parche mínimo de shell/. Nunca se versiona
-# el script de terceros: sólo el .patch de 3 líneas.
+# el script de terceros: sólo el .patch de 4 líneas.
 instalar_fzf_tab() {
     local destino="$1" plantillas="$2"
     local parche="${plantillas}/fzf-tab-completion.patch"
@@ -390,14 +390,32 @@ instalar_fzf_tab() {
         chown "${REAL_USER}:$(id -gn "${REAL_USER}")" "${destino}" 2>/dev/null || true
     fi
 
-    # Parche mínimo: descripciones (\x02), 4º campo en fzf y `command ps -ef`
-    # (un alias del usuario podía pedir sudo en cada Tab). Idempotente: la
-    # guardia evita que `patch` detecte el parche invertido y cree .rej.
+    # ── Parche mínimo ──
+    # Descripciones (\x02), 4º campo en fzf, navegación con Tab/Shift+Tab y
+    # `command ps -ef` (un alias del usuario podía pedir sudo en cada Tab).
+    # Idempotente: la guardia evita que `patch` detecte el parche invertido
+    # y cree .rej.
     if ! grep -q 'with-nth=2,3,4' "${destino}"; then
         if [[ -f "${parche}" ]] && patch --forward --batch -r - "${destino}" "${parche}" >/dev/null; then
             ok "  fzf-tab-completion: parche de descripciones aplicado"
         else
             warn "  No se pudo aplicar ${parche}; las descripciones no se mostrarán."
+        fi
+    fi
+
+    # ── Actualización incremental ──
+    # El script ya parcheado en una instalación anterior recibe
+    # --bind=tab:down,btab:up sin reaplicar el parche completo.
+    if ! grep -q -- '--bind=tab:down,btab:up' "${destino}"; then
+        local _fzf_tab_sed="$(command -v gsed >/dev/null 2>&1 && echo gsed || echo sed)"
+        local opts_line='FZF_DEFAULT_OPTS="--height $default_height --reverse $FZF_DEFAULT_OPTS $FZF_COMPLETION_OPTS"'
+        local new_line
+        new_line="${opts_line/ --reverse / --reverse --bind=tab:down,btab:up }"
+        if grep -qF -- "${opts_line}" "${destino}"; then
+            "${_fzf_tab_sed}" -i "s|${opts_line}|${new_line}|" "${destino}" &&
+                ok "  fzf-tab-completion: Tab/Shift+Tab navegan por la lista"
+        else
+            warn "  No se pudo añadir la navegación con Tab/Shift+Tab (línea de opciones cambiada)."
         fi
     fi
 }

@@ -97,11 +97,13 @@ chk "grep -q 'complete -F _pacman_enriched pacman' ${PACC}" 'pacman completion: 
 # fzf-tab-completion: se instala desde el paquete/upstream y se parchea en
 # tiempo de instalación (el script de terceros NO se versiona en el repo).
 chk "[[ -f ${PARCHE_FZFTAB} ]]"                             'fzf-tab: existe el .patch en shell/'
+chk "grep -q -- '--bind=tab:down,btab:up' ${PARCHE_FZFTAB}"  'fzf-tab: el .patch incluye la navegación Tab/Shift+Tab'
 chk "[[ ! -e ${SRC_DIR}/fzf-bash-completion.sh ]]"          'fzf-tab: sin script vendorizado en la raíz'
 chk "[[ ! -e ${SRC_DIR}/fzf-bash-completion.LICENSE ]]"     'fzf-tab: sin LICENSE vendorizada en la raíz'
 if [[ -f "${FZFTAB}" ]]; then
     chk "bash -n ${FZFTAB}"                                 'fzf-tab-completion: sintaxis válida'
     chk "grep -q 'with-nth=2,3,4' ${FZFTAB}"                'fzf-tab: muestra el campo de descripción'
+    chk "grep -q -- '--bind=tab:down,btab:up' ${FZFTAB}"      'fzf-tab: Tab/Shift+Tab navegan por la lista'
     if grep -qF '\002' "${FZFTAB}"; then
         echo "  OK    fzf-tab: parche de descripción (\\002)"
     else

@@ -1,5 +1,6 @@
 #
-# ~/.bash_profile
+# ~/.bash_profile — plantilla de install-caelestia-confpropia
+# Se instala como ~/.bash_profile desde configure_shell().
 #
 
 [[ -f ~/.bashrc ]] && . ~/.bashrc

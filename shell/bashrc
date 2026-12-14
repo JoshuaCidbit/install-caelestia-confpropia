@@ -3,7 +3,7 @@
 # Se instala como ~/.bashrc desde configure_shell().
 #
 
-# If not running interactively, don't do anything
+# Si no es interactivo, no hacer nada
 [[ $- != *i* ]] && return
 
 # ── ble.sh (blesh-git): autosugerencias del historial y resaltado de sintaxis ──
@@ -24,9 +24,11 @@ fi
 [[ -r /usr/share/fzf/completion.bash ]] && . /usr/share/fzf/completion.bash
 [[ -r /usr/share/fzf/key-bindings.bash ]] && . /usr/share/fzf/key-bindings.bash
 
-# fzf-tab-completion: Tab navega/filtra como en Fish (flechas ↑/↓) y muestra
-# las descripciones de flags de pacman. Hereda los colores de FZF_DEFAULT_OPTS
-# (pywal). No modifica PROMPT_COMMAND; cuesta ~1 ms cargarlo.
+# ── fzf-tab-completion ──
+# Tab abre la lista fzf (filtra como en Fish, ↑/↓ navegan y Tab/Shift+Tab
+# bajan/suben por la lista) y muestra las descripciones de flags de pacman.
+# Hereda los colores de FZF_DEFAULT_OPTS (pywal). No modifica PROMPT_COMMAND;
+# cuesta ~1 ms cargarlo.
 if [[ -r ~/.local/share/fzf-tab-completion/fzf-bash-completion.sh ]]; then
     export FZF_TMUX_HEIGHT="${FZF_TMUX_HEIGHT:-40%}"
     source ~/.local/share/fzf-tab-completion/fzf-bash-completion.sh
@@ -42,14 +44,14 @@ fi
 # encadenan sus hooks sin sobrescribirlo (Bash 5.3).
 PROMPT_COMMAND=('printf "\e]133;A\e\\"')
 
-# Starship custom prompt (starship.toml intacto)
+# Prompt personalizado de Starship (starship.toml intacto)
 eval "$(starship init bash --print-full-init)"
 
 # Direnv + Zoxide
 command -v direnv &>/dev/null && eval "$(direnv hook bash)"
 command -v zoxide &>/dev/null && eval "$(zoxide init bash --cmd cd)"
 
-# Better ls
+# ls mejorado
 alias ls='eza --icons --group-directories-first -1'
 
 # Abreviaciones de fish (abbr) que se expanden en vivo al pulsar Espacio o
@@ -230,7 +232,7 @@ sunshine() {
     esac
 }
 
-# Custom colours (kitty en vivo)
+# Colores personalizados (kitty en vivo)
 if [[ -n ${KITTY_LISTEN_ON:-} && -f ~/.cache/wal/colors-kitty.conf ]]; then
     kitty @ --to "$KITTY_LISTEN_ON" set-colors --all ~/.cache/wal/colors-kitty.conf 2>/dev/null
 fi
