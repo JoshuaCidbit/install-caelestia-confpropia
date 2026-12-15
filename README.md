@@ -1,4 +1,4 @@
-# install-caelestia-confpropia
+# Instalador de Hyprland + Lucid
 
 Script de instalación de la configuración personal de Hyprland + Lucid para Arch / CachyOS / Manjaro.
 

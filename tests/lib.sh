@@ -9,7 +9,7 @@ set -Eeuo pipefail
 
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FIXTURES="${SRC_DIR}/tests/fixtures"
-WORK_ROOT="${WORK_ROOT:-${TMPDIR:-/tmp}/install-caelestia-tests}"
+WORK_ROOT="${WORK_ROOT:-${TMPDIR:-/tmp}/install-lucid-tests}"
 
 # Ruta del HOME falso, relativa a él.
 FAKE_HANDY_DIR=".local/share/com.pais.handy"

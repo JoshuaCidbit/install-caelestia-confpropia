@@ -73,7 +73,7 @@ ruta_hook_vivo = home_real + "/" + subdir + "/hooks/transcription"
 if os.path.isfile(ruta_hook_vivo):
     hook_vivo = open(ruta_hook_vivo, encoding="utf-8").read()
 p_ref = None
-ruta_p_ref = "/home/joshua/pruebas_opencode/dictado/prompt-final.txt"
+ruta_p_ref = home_real + "/pruebas_opencode/dictado/prompt-final.txt"
 if os.path.isfile(ruta_p_ref):
     p_ref = open(ruta_p_ref, encoding="utf-8").read()
 

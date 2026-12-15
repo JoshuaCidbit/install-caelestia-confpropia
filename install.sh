@@ -140,6 +140,10 @@ install_deps() {
         wireplumber
         ffnvcodec-headers
 
+        # Brillo (side-osd)
+        brightnessctl
+        ddcutil
+
         # Wayland / Display
         rofi
         xdg-desktop-portal-hyprland
@@ -250,6 +254,77 @@ configure_quickshell() {
 
 LUCID_REPO="${LUCID_REPO:-https://github.com/Sn3akyy1/lucid.git}"
 
+# ── Lucid: matugen escribe colors.lua, no colors.conf ─────────────────────────
+# El instalador oficial todavía apunta la plantilla de Hyprland a
+# ~/.config/hypr/colors.conf, pero los configs Lua leen colors.lua. Corrige las
+# tres copias de la ruta (config de matugen, catálogo de plantillas y caché de
+# Lucid), migra el archivo viejo si hace falta y borra el residuo. Idempotente.
+fix_lucid_hyprland_output() {
+    local home="${REAL_HOME:-${HOME}}"
+    local config_dir="${CONFIG_DIR:-${home}/.config}"
+
+    python3 - "${config_dir}/matugen/config.toml" \
+              "${config_dir}/lucid/templates.py" \
+              "${home}/.cache/lucid/templates.json" \
+              "${config_dir}/hypr/colors.conf" \
+              "${config_dir}/hypr/colors.lua" <<'PY'
+import json
+import shutil
+import sys
+from pathlib import Path
+
+matugen, catalog, cache, stale, fresh = map(Path, sys.argv[1:6])
+
+
+def rewrite(path):
+    """Reemplaza la salida de la plantilla de Hyprland en texto plano."""
+    if not path.is_file():
+        return
+    text = path.read_text()
+    fixed = text.replace("hypr/colors.conf", "hypr/colors.lua")
+    if fixed != text:
+        path.write_text(fixed)
+
+
+rewrite(matugen)
+rewrite(catalog)
+
+if cache.is_file():
+    try:
+        data = json.loads(cache.read_text())
+    except (OSError, ValueError):
+        data = None
+    if isinstance(data, dict):
+        changed = False
+        for entry in data.get("templates", []):
+            output = str(entry.get("output", ""))
+            if entry.get("name") == "hyprland" or output.endswith("hypr/colors.conf"):
+                if output != str(fresh):
+                    entry["output"] = str(fresh)
+                    changed = True
+        skip = data.get("skip")
+        if isinstance(skip, list):
+            seen = set()
+            fixed = []
+            for value in skip:
+                value = str(fresh) if str(value).endswith("hypr/colors.conf") else value
+                if value not in seen:
+                    seen.add(value)
+                    fixed.append(value)
+            if fixed != skip:
+                data["skip"] = fixed
+                changed = True
+        if changed:
+            cache.write_text(json.dumps(data, indent=1) + "\n")
+
+if stale.is_file():
+    if not fresh.exists():
+        fresh.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(stale, fresh)
+    stale.unlink()
+PY
+}
+
 configure_lucid() {
     info "Instalando Lucid..."
 
@@ -261,6 +336,8 @@ configure_lucid() {
     "${tmp}/lucid/install.sh" --terminal -y \
         --no-hypr --no-look --no-apps --no-wallpapers --no-sddm
     rm -rf "${tmp}"
+
+    fix_lucid_hyprland_output
 
     ok "  Lucid instalado correctamente."
 
@@ -394,6 +471,7 @@ apply_dotfiles() {
     chmod +x "${CONFIG_DIR}/wal/bin/"*.sh     2>/dev/null || true
     chmod +x "${CONFIG_DIR}/wal/lib/"*.sh     2>/dev/null || true
     chmod +x "${CONFIG_DIR}/wal/scripts/"*.py 2>/dev/null || true
+    chmod +x "${CONFIG_DIR}/hypr/scripts/side-osd/"*.sh 2>/dev/null || true
 
     # Si el backup quedó vacío (instalación limpia), no lo dejamos
     if [[ -z "$(ls -A "${BACKUP_DIR}" 2>/dev/null)" ]]; then
