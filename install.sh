@@ -129,6 +129,8 @@ install_deps() {
         noto-fonts
         noto-fonts-emoji
         noto-fonts-cjk
+        # Iconos del side-osd (ligaduras de Material Symbols)
+        ttf-material-symbols-variable
 
         # Audio / Media
         cava
