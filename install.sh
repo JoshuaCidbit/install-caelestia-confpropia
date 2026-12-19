@@ -9,7 +9,7 @@
 #    3. Instala Lucid (shell de Quickshell) con su instalador oficial
 #    4. Aplica dotfiles personales encima de Lucid con rsync
 #    5. Aplica el preset OLED de Lucid (sin dock/widgets/iconos)
-#    6. Configura layout de teclado y sensibilidad en hypr/modules/input.lua
+#    6. Configura monitor (mode preferred), layout de teclado y sensibilidad
 #    7. Configura dictado por voz (Handy): prompt, hook, vocabulario y atajos
 #    8. Crea ~/Pictures/wallpapers/1080p para evitar errores de wal
 #    9. Habilita servicios del sistema (sddm, bluetooth, NetworkManager, ufw)
@@ -531,7 +531,32 @@ apply_dotfiles() {
     ok "Dotfiles aplicados."
 }
 
-# ── 4. Configuración de input (teclado + sensibilidad) ───────────────────────
+# ── 4. Configuración del monitor ──────────────────────────────────────────────
+configure_monitor() {
+    info "Configurando hypr/hyprland.lua (monitor en modo preferred)..."
+
+    local hypr_file="${CONFIG_DIR}/hypr/hyprland.lua"
+    if [[ ! -f "${hypr_file}" ]]; then
+        warn "No se encontró ${hypr_file}, saltando configuración del monitor."
+        return 0
+    fi
+
+    # En el bloque hl.monitor({...}) sustituye la resolución fija por el modo
+    # preferido del monitor. No toca otros campos mode del archivo.
+    sed -i -E \
+        '/hl\.monitor[[:space:]]*\(/,/^[[:space:]]*\}\)/ s/^([[:space:]]*mode[[:space:]]*=[[:space:]]*)"[^"]*"/\1"preferred"/' \
+        "${hypr_file}"
+
+    local monitor_block
+    monitor_block="$(sed -n -E '/hl\.monitor[[:space:]]*\(/,/^[[:space:]]*\}\)/p' "${hypr_file}")"
+    if grep -qE '^[[:space:]]*mode[[:space:]]*=[[:space:]]*"preferred"' <<< "${monitor_block}"; then
+        ok "  monitor mode → preferred"
+    else
+        warn "  No se encontró ni actualizó mode en el bloque hl.monitor de ${hypr_file}. Revisa el archivo manualmente."
+    fi
+}
+
+# ── 5. Configuración de input (teclado + sensibilidad) ───────────────────────
 configure_input() {
     info "Configurando hypr/hyprland/input.lua..."
 
@@ -1072,7 +1097,7 @@ print_summary() {
     echo "    2. Instalar Lucid (instalador oficial) y verificar quickshell"
     echo "    3. Aplicar dotfiles personales (reemplazo total, conservando symlinks)"
     echo "    4. Aplicar el preset OLED de Lucid (sin dock, widgets ni iconos)"
-    echo "    5. Configurar layout de teclado y sensibilidad del mouse"
+    echo "    5. Configurar monitor (mode preferred), layout de teclado y sensibilidad del mouse"
     echo "    6. Configurar dictado por voz (Handy + prompt, hook y atajos)"
     echo "    7. Crear ~/Pictures/wallpapers/1080p"
     echo "    8. Habilitar/(re)iniciar servicios del sistema"
@@ -1139,6 +1164,7 @@ main() {
     install_deps
     configure_lucid
     apply_dotfiles
+    configure_monitor
     configure_input
     configure_dictation
     ensure_wallpaper_dir

@@ -13,7 +13,7 @@ Script de instalación de la configuración personal de Hyprland + Lucid para Ar
 3. Instala Lucid con su instalador oficial (`--no-hypr --no-look --no-apps --no-wallpapers --no-sddm`): la capa de temas sí, el resto lo pone este script. Después aplica el parche local `patches/lucid-livewall-toggle.patch` (pausa/reanudación del wallpaper animado), de forma idempotente y con respaldo `*.pre-lucid-livewall-toggle`.
 4. Verifica quickshell: si Lucid encontró un fork no oficial, lo cambia por el de Arch.
 5. Aplica dotfiles personales (clona el repo, respalda y rsync).
-6. Configura layout de teclado y sensibilidad del mouse.
+6. Configura el monitor de `hypr/hyprland.lua` en modo `preferred` (sin resolución fija) y el layout de teclado/sensibilidad del mouse.
 7. Configura el dictado por voz (Handy): prompt de limpieza, hook de saneado, vocabulario ASR y atajos.
 8. Crea `~/Pictures/wallpapers/1080p`.
 9. Habilita/(re)inicia servicios del sistema (con confirmación visible para red/SSH).
