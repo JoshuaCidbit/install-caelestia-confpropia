@@ -84,9 +84,9 @@ detect_aur_helper() {
 }
 
 check_script_deps() {
-    info "Verificando dependencias del script (git, curl)..."
+    info "Verificando dependencias del script (git, curl, patch)..."
     local missing=()
-    for cmd in git curl; do
+    for cmd in git curl patch; do
         command -v "$cmd" &>/dev/null || missing+=("$cmd")
     done
     if [[ ${#missing[@]} -gt 0 ]]; then
@@ -256,6 +256,50 @@ configure_quickshell() {
 
 LUCID_REPO="${LUCID_REPO:-https://github.com/Sn3akyy1/lucid.git}"
 
+# ── Lucid: parche local del wallpaper animado ────────────────────────────────
+# Añade la pausa manual de LiveWall (la usa toggle_wallpaper.sh con Win+Shift+W)
+# y el corte seco al reanudar LiveShell. Se aplica contra Lucid v1.21.2:
+# - idempotente: si el inverso aplica en seco, el parche ya está y se omite;
+# - si Lucid cambió upstream, valida en seco y aborta sin tocar los QML;
+# - antes de aplicarlo por primera vez respalda los QML originales.
+apply_lucid_livewall_patch() {
+    local home="${REAL_HOME:-${HOME}}"
+    local config_dir="${CONFIG_DIR:-${home}/.config}"
+    local shell_dir="${config_dir}/quickshell"
+    local patch_file="${SCRIPT_DIR}/patches/lucid-livewall-toggle.patch"
+
+    [[ -f "${patch_file}" ]] || die "No se encontró el parche ${patch_file}. Revisa el directorio patches/ del instalador."
+    [[ -d "${shell_dir}" ]] || die "No se encontró Lucid en ${shell_dir}; no se puede aplicar ${patch_file}."
+
+    # Si el parche inverso aplica en seco, ya estaba aplicado: no hacer nada.
+    if (cd "${shell_dir}" && patch --dry-run -R -p1 -s < "${patch_file}" >/dev/null 2>&1); then
+        ok "  Parche del wallpaper animado ya aplicado; se omite."
+        return 0
+    fi
+
+    local patch_out=""
+    if ! patch_out="$(cd "${shell_dir}" && patch --dry-run -p1 -s < "${patch_file}" 2>&1)"; then
+        local detail=""
+        detail="$(cd "${shell_dir}" && patch --dry-run -p1 < "${patch_file}" 2>&1 | grep -E 'checking file|patching file|FAILED|can.t find file|malformed patch' || true)"
+        die "El parche ${patch_file} (LiveWall.qml y lucidlive/LiveShell.qml) no encaja con Lucid: cambió upstream o faltan archivos. Revisa y actualiza ${patch_file}. ${detail:-${patch_out}}"
+    fi
+
+    local rel orig backup
+    for rel in "LiveWall.qml" "lucidlive/LiveShell.qml"; do
+        orig="${shell_dir}/${rel}"
+        backup="${orig}.pre-lucid-livewall-toggle"
+        [[ -f "${orig}" ]] || die "No se encontró ${orig}; no se puede aplicar ${patch_file}. Revisa la instalación de Lucid."
+        if [[ ! -e "${backup}" ]]; then
+            cp -a "${orig}" "${backup}"
+        fi
+    done
+
+    if ! patch_out="$(cd "${shell_dir}" && patch -p1 -s < "${patch_file}" 2>&1)"; then
+        die "Falló al aplicar ${patch_file} en ${shell_dir}: ${patch_out}"
+    fi
+    ok "  Parche del wallpaper animado aplicado (respaldo: *.pre-lucid-livewall-toggle)."
+}
+
 # ── Lucid: matugen escribe colors.lua, no colors.conf ─────────────────────────
 # El instalador oficial todavía apunta la plantilla de Hyprland a
 # ~/.config/hypr/colors.conf, pero los configs Lua leen colors.lua. Corrige las
@@ -340,6 +384,7 @@ configure_lucid() {
     rm -rf "${tmp}"
 
     fix_lucid_hyprland_output
+    apply_lucid_livewall_patch
 
     ok "  Lucid instalado correctamente."
 
@@ -801,7 +846,7 @@ PY
     fi
 
     # ── GPU/CPU ─────────────────────────────────────────────────────────────
-    if command -v lspci &>/dev/null && lspci 2>/dev/null | grep -qi "nvidia"; then
+    if command -v lspci &>/dev/null && grep -qi "nvidia" <<< "$(lspci 2>/dev/null || true)"; then
         ok "  GPU NVIDIA detectada: usa Whisper Large v3 Turbo (Vulkan)"
     else
         ok "  Sin GPU NVIDIA detectada: usa Parakeet Ultra o Canary 180M (CPU)"

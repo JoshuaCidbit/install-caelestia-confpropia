@@ -10,7 +10,7 @@ Script de instalación de la configuración personal de Hyprland + Lucid para Ar
 ## Qué hace el script
 1. Verifica distro y herramientas necesarias (git, curl, yay/paru).
 2. Instala dependencias del sistema (pacman + AUR; incluye `python-pywal16` y `handy-bin`).
-3. Instala Lucid con su instalador oficial (`--no-hypr --no-look --no-apps --no-wallpapers --no-sddm`): la capa de temas sí, el resto lo pone este script.
+3. Instala Lucid con su instalador oficial (`--no-hypr --no-look --no-apps --no-wallpapers --no-sddm`): la capa de temas sí, el resto lo pone este script. Después aplica el parche local `patches/lucid-livewall-toggle.patch` (pausa/reanudación del wallpaper animado), de forma idempotente y con respaldo `*.pre-lucid-livewall-toggle`.
 4. Verifica quickshell: si Lucid encontró un fork no oficial, lo cambia por el de Arch.
 5. Aplica dotfiles personales (clona el repo, respalda y rsync).
 6. Configura layout de teclado y sensibilidad del mouse.
@@ -65,6 +65,7 @@ En CI además se pasa ShellCheck a `install.sh` y a los scripts de `tests/`.
 ## Backups
 - Antes de aplicar dotfiles se crea un backup completo en `~/.config.bak`.
 - Si hay configs previas, se conservan en `~/.config-backup-YYYYMMDD_HHMMSS`.
+- Antes de parchear `LiveWall.qml` y `lucidlive/LiveShell.qml` por primera vez se guardan como `*.pre-lucid-livewall-toggle`.
 - Antes de tocar `settings_store.json` se guarda `settings_store.json.bak.<fecha>`.
 
 ## Notas

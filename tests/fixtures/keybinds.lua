@@ -51,7 +51,7 @@ hl.bind(
 )
 
 hl.bind(vars.kbWallpaperPicker, hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/wal/bin/wallpaper_picker.sh"))
-hl.bind(vars.kbWallpaperToggle, hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/wal/bin/toggle_mpvpaper.sh"))
+hl.bind(vars.kbWallpaperToggle, hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/wal/bin/toggle_wallpaper.sh"))
 
 for i = 1, 10 do
     local key = i % 10 -- 10 maps to key 0

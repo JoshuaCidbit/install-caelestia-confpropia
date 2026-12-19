@@ -1,0 +1,86 @@
+--- a/LiveWall.qml
++++ b/LiveWall.qml
+@@ -15,7 +15,13 @@
+ 
+     readonly property string home: Quickshell.env("HOME")
+     // one per shell, so a second copy (a test one, say) never drives this player
+-    readonly property string stateFile: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/lucid-live-" + Qt.md5(Quickshell.shellDir).substring(0, 8) + ".json"
++    readonly property string shellKey: Qt.md5(Quickshell.shellDir).substring(0, 8)
++    readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
++    readonly property string stateFile: root.runtimeDir + "/lucid-live-" + root.shellKey + ".json"
++    // session state written by toggle_wallpaper.sh: "1" stops the player instead
++    // of pausing it, "0" lets it play; the file stays in place and only its
++    // contents change, so FileView sees every switch
++    readonly property string pausedFile: Quickshell.env("LUCID_LIVE_PAUSED_FILE") || (root.runtimeDir + "/lucid-live-" + root.shellKey + ".paused")
+     readonly property string childConfig: Quickshell.shellDir + "/lucidlive/LiveShell.qml"
+     readonly property var videoExts: ["mp4", "webm", "mkv", "mov", "m4v"]
+ 
+@@ -26,8 +32,9 @@
+     property real changed: 0
+     property bool loaded: false
+     property bool gameMode: false
++    property bool paused: false
+     // "still" in game mode leaves the first frame on awww and stops the player
+-    readonly property bool wanted: Prefs.liveWallpapers && root.video !== "" && !(root.gameMode && Prefs.liveGameMode === "still")
++    readonly property bool wanted: Prefs.liveWallpapers && root.video !== "" && !root.paused && !(root.gameMode && Prefs.liveGameMode === "still")
+     // Qt's own order puts CUDA first, which wakes a hybrid laptop's dGPU for a
+     // wallpaper: auto asks the integrated GPU first
+     readonly property string decoders: ({
+@@ -102,7 +109,9 @@
+ 
+         } else if (child.running) {
+             // back to a picture: the player fades the video out over the
+-            // transition awww is already running, then goes
++            // transition awww is already running, then goes;
++            // a manual pause (or still mode) cuts at once, the first frame is
++            // already on awww underneath
+             if (root.video === "")
+                 linger.restart();
+             else
+@@ -167,6 +176,15 @@
+         onLoadFailed: root.gameMode = false
+     }
+ 
++    FileView {
++        path: root.pausedFile
++        watchChanges: true
++        printErrors: false
++        onFileChanged: reload()
++        onLoaded: root.paused = text().trim() === "1"
++        onLoadFailed: root.paused = false
++    }
++
+     // a player left over from a shell that crashed would play under a new one
+     Process {
+         id: sweep
+--- a/lucidlive/LiveShell.qml
++++ b/lucidlive/LiveShell.qml
+@@ -110,7 +110,15 @@
+                     return;
+                 }
+                 win.waiting = false;
+-                fade.duration = fresh ? 150 : Math.max(1, root.duration);
++                // nothing on screen yet (a player resumed after a pause, or
++                // restarted): put it straight on at full opacity, with no fade
++                // over the still frame awww already shows
++                if (fresh) {
++                    win.backSlot.opacity = 1;
++                    win.swap();
++                    return;
++                }
++                fade.duration = Math.max(1, root.duration);
+                 fade.restart();
+             }
+ 
+@@ -150,8 +158,9 @@
+                         return;
+ 
+                     win.waiting = false;
+-                    fade.duration = 150;
+-                    fade.restart();
++                    // the awww change is done: land the first frame at once
++                    win.backSlot.opacity = 1;
++                    win.swap();
+                 }
+             }
+ 
